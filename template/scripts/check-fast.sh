@@ -78,8 +78,10 @@ fi
 #    只认反引号里以 ./ 或 scripts/ 开头的 token（`npm run x`、`make x` 由工具解析路径，不在此列）；
 #    解释器前缀（node / python / sh 等）之后的路径同样校验。含通配符的 token 是示例，跳过。
 if [ -f AGENTS.md ]; then
+  # 反引号写成八进制转义：单引号里直接写会被 shellcheck 判为命令替换（SC2016）
+  BT=$(printf '\140')
   cmd_missing=$(awk '/^## 2[. ]/ { inn = 1; next } /^## / { inn = 0 } inn' AGENTS.md \
-    | grep -o '`[^`]*`' | tr -d '`' \
+    | grep -o "[$BT][^$BT]*[$BT]" | tr -d "$BT" \
     | while IFS= read -r token; do
         # 按空格切开，取命令与它的第一个参数（shellcheck 会报有意为之的分词）
         # shellcheck disable=SC2086
