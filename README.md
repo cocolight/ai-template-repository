@@ -32,7 +32,8 @@ cd my-project
 它会复制 `template/` 的内容、替换 `{{PROJECT_NAME}}` / `{{YEAR}}` 占位符、
 `git init`（默认分支 `main`）并创建首次提交。
 
-选项：`--dry-run`（只看将做什么）、`--force`（允许写入非空目录）、`-h`。
+选项：`--dry-run`（只看将做什么）、`--force`（允许写入非空目录）、
+`--branch <名称>`（默认分支名，默认 `main`；沿用 `master` 的仓库传 `master`）、`-h`。
 
 > 若你 fork 或改名了本模板，请把上面的克隆地址换成你自己的仓库地址。
 

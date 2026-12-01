@@ -5,7 +5,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # 默认分支名可能是 main 或 master（改名 / fork 都可能带来），两者都触发
+    branches: [main, master]
     tags: ['v*']
   pull_request:
 
@@ -49,7 +50,14 @@ jobs:
             [ -d "$DST/$d" ] || { echo "产物缺少目录：$d"; exit 1; }
           done
           ! grep -rqE '\{\{(PROJECT_NAME|YEAR)\}\}' "$DST" --exclude-dir=.git || { echo "产物仍有未替换的占位符"; exit 1; }
+          # 默认分支仍是 main；--branch master 必须同样生效（沿用 master 的仓库）
           [ "$(git -C "$DST" branch --show-current)" = main ] || { echo "默认分支不是 main"; exit 1; }
+          DST_M="$RUNNER_TEMP/newproj-master"
+          ./scripts/template-init.sh --branch master "$DST_M" >/dev/null
+          [ "$(git -C "$DST_M" branch --show-current)" = master ] || { echo "--branch master 未生效"; exit 1; }
+          if ./scripts/template-init.sh --branch 'bad..name' "$RUNNER_TEMP/newproj-bad" >/dev/null 2>&1; then
+            echo "非法分支名未被拒绝"; exit 1
+          fi
 
           # --- 白名单反向断言：工具层文件不得进入产物 ---
           # 复制源是 template/，这些文件物理上就不在复制源里。
@@ -65,7 +73,7 @@ jobs:
 
           # --- 正向断言：payload 必须真的复制到位 ---
           # 仅有反向断言时，复制阶段整体失效会全绿通过（例如 .gitkeep 数=0、
-          # 无 example、无占位符、分支为 main），所以必须逐个确认关键文件存在。
+          # 无 example、无占位符、分支名恰好对上），所以必须逐个确认关键文件存在。
           for f in README.md AGENTS.md ROADMAP.md CONTRIBUTING.md CHANGELOG.md LICENSE \
                    THIRD-PARTY.md \
                    .gitignore .gitattributes \
@@ -162,7 +170,7 @@ jobs:
 
   # 变更检测：按改动范围收窄 example 检查的调用时机（断言与检查命令一字未动）。
   # 规则（fail-safe，拿不准就跑）：
-  #   push（仅 main）→ 两个示例全量（合并后兜底，防「没改但本来就坏」漏检）
+  #   push（默认分支）→ 两个示例全量（合并后兜底，防「没改但本来就坏」漏检）
   #   PR → 只跑改动涉及的示例；ci.yml 自身有改动 → 两个都跑（验证新检查逻辑）
   # 下游用 != 'false' 守卫：只有显式判定「没改」才跳过；本 job 失败 / 无输出 → 照跑。
   # 跳过的 job 报 Success（GitHub 官方语义），不阻塞分支保护的 required check。
@@ -187,7 +195,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             echo "python=true" >> "$GITHUB_OUTPUT"
             echo "rust=true" >> "$GITHUB_OUTPUT"
-            echo "push 事件（main），示例全量检查"
+            echo "push 事件（默认分支），示例全量检查"
             exit 0
           fi
           # 与 Changelog gate 同基准：merge-base，不用 base.sha 直接 diff

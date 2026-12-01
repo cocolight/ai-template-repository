@@ -1,6 +1,6 @@
 # 这是一个「面向 AI 协作开发」的项目模板
 
-本仓库是项目模板。新项目请用它生成一个**干净、独立、默认分支为 `main`** 的新仓库。
+本仓库是项目模板。新项目请用它生成一个**干净、独立、默认分支为 `main`（或 `master`）** 的新仓库。
 
 > **仓库分两层**：根目录是「工具层」（本文件、生成脚本、活文档示例），[`template/`](template/) 是「数据层」（项目骨架，会被整目录复制进新项目）。**只有 `template/` 下的内容会进新项目。**
 
@@ -22,7 +22,7 @@ cd my-project
 |------|------|
 | `git clone https://github.com/cocolight/ai-template-repository.git my-project` | 把模板仓库克隆到本地 `my-project/`（此目录只是"蓝本"，用完可删） |
 | `cd my-project` | 进入模板仓库；脚本按当前所在的仓库定位模板根，**必须在仓库内执行** |
-| `./scripts/template-init.sh ../my-app` | 以模板为蓝本，在 `../my-app` 生成新项目：复制 `template/` 下的内容、替换 `{{PROJECT_NAME}}`/`{{YEAR}}`、`git init -b main` 并创建首次提交 |
+| `./scripts/template-init.sh ../my-app` | 以模板为蓝本，在 `../my-app` 生成新项目：复制 `template/` 下的内容、替换 `{{PROJECT_NAME}}`/`{{YEAR}}`、`git init -b <分支>`（默认 `main`）并创建首次提交 |
 
 上面第 ③ 步里的路径就是新项目的位置，**不要**填在模板仓库内部——脚本会拒绝并报错（防止自我复制、误删模板的 `.git`）。
 
@@ -32,18 +32,18 @@ cd my-project
 
 - 复制 [`template/`](template/) 下的全部内容到新路径（**白名单**：工具层文件物理上不在 `template/` 里，因此无需维护排除清单）；复制阶段跳过所有 `.gitkeep` 占位文件（在复制阶段跳过，不是复制后再删）；
 - 把 `{{PROJECT_NAME}}` 与 `{{YEAR}}` 占位符替换为实际值；
-- 在新目录 `git init`（默认分支 `main`）并创建首次提交。
+- 在新目录 `git init`（默认分支 `main`，可用 `--branch master` 指定）并创建首次提交。
 
 若 `template/` 目录不存在（例如克隆不完整、稀疏检出），脚本以退出码 5 硬失败并提示仓库结构损坏 —— 它**不会**回退到「复制仓库根目录」，因为那会把工具层文件混进你的新项目。
 
-选项：`--dry-run`（只看将做什么，不写文件）、`--force`（允许写入非空目录）。
+选项：`--dry-run`（只看将做什么，不写文件）、`--force`（允许写入非空目录）、`--branch <名称>`（默认分支名，默认 `main`，沿用 `master` 的仓库传 `master`；非法分支名直接拒绝）。
 
 ## 手动使用（不用脚本）
 
 1. 把 `template/` 目录下的**全部内容**复制为你新项目的内容（等价于 `cp -a template/. <新项目>/`）；`.gitkeep` 占位文件**不要复制**，但要把 `src/`、`tests/`、`scripts/` 三个目录用 `mkdir` 建出来（否则它们会随占位文件一起消失）；
 2. 全局替换 `{{PROJECT_NAME}}` 与 `{{YEAR}}`；
 3. 填好 `AGENTS.md` §2「常用命令」表与 `README.md` 的 TODO；
-4. `git init -b main && git add -A && git commit -m "chore: initialize project"`。
+4. `git init -b main && git add -A && git commit -m "chore: initialize project"`（沿用 `master` 就把 `-b main` 换成 `-b master`）。
 
 ## 模板包含什么
 
@@ -97,7 +97,7 @@ cd my-project
 | 5 | `.github/workflows/build.yml` | 把占位 step 换成真实命令（文件里的 TODO 注释已列出要填哪几步） | 本地跑一遍同样的命令，全绿 |
 | 6 | `.agents/architecture.md` | §1 补目录分层；§3 补本项目技术栈的错误处理策略 | 与代码实际结构一致 |
 | 7 | `CONTRIBUTING.md` | 「本地检查」那一行填成本项目的真实命令 | 与 `AGENTS.md` §2 完全一致 |
-| 8 | GitHub 仓库设置（不是文件） | 启用 Actions → 收紧 Workflow permissions → 为 `main` 开分支保护 + required status checks | 见 [.agents/configuration.md](template/.agents/configuration.md) §4 |
+| 8 | GitHub 仓库设置（不是文件） | 启用 Actions → 收紧 Workflow permissions → 为默认分支（`main` 或 `master`）开分支保护 + required status checks | 见 [.agents/configuration.md](template/.agents/configuration.md) §4 |
 
 第 8 步的坑：required status checks 的名字**必须等于 workflow 里的 job 名**。`build.yml` 的 job id 是 `test` 且未设 `name`，所以在列表里搜 `test`；一旦改了 job 名，这里要同步改。
 
@@ -216,7 +216,7 @@ T=$(mktemp -d)
 grep -rnE '\{\{(PROJECT_NAME|YEAR)\}\}' "$T/newproj" --exclude-dir=.git || echo "OK: 产物无残留占位符"
 find "$T/newproj" -name '.gitkeep' -not -path '*/.git/*' | wc -l  # 期望 0
 ls -d "$T/newproj"/src "$T/newproj"/tests "$T/newproj"/scripts     # 期望三个目录都在
-git -C "$T/newproj" branch --show-current          # 期望 main
+git -C "$T/newproj" branch --show-current          # 期望 main（--branch master 时是 master）
 
 # 白名单反向断言：工具层文件不得进入产物
 for f in template TEMPLATE.md payload.txt example scripts/template-init.sh \

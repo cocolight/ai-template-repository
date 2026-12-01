@@ -28,7 +28,7 @@
 
 ## 开发约定
 
-- 分支：`main` 为保护分支，功能走 `feature/<名称>`。
+- 分支：默认分支（`main` 或 `master`）为保护分支，功能走 `feature/<名称>`。
 - 提交与本地检查：见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 许可证
