@@ -44,7 +44,7 @@
 
 ## 3. 工作流
 
-- 保护分支 `main`，禁止直接推送。
+- 默认分支（`main` 或 `master`，以仓库实际设置为准）是保护分支，禁止直接推送。
 - 一个功能 = 一个 `feature/<名称>` 分支 = 一个 PR。
 - 新功能开发前，先在 `ROADMAP.md` 加一行（状态 `planned`、写清验收标准），确认后才转 `in-progress` 开干；小改动 / bugfix 无需走计划。
 - 提交：Conventional Commits，type 用英文前缀（`feat`/`fix`/`docs`/`test`/`chore`/`refactor`/`ci`）；描述可用中文；标题总长 ≤ 72 字符。
@@ -56,7 +56,7 @@
 
 - **前置**：CI 全绿；`ROADMAP.md` 无 `in-progress` 行；`CHANGELOG.md` 的 `[Unreleased]` 已写全。
 - **命名**（三处必须一致）：tag 用 `vX.Y.Z`（带 `v`）；Release title 与 tag 完全相同；`CHANGELOG.md` 版本节写 `[X.Y.Z] - 日期`（**不带** `v`）。
-- **顺序**：先改版本号事实源（§8 坐标表指向的那一处）与 `CHANGELOG.md` → 提 PR 合入 `main` → **在 `main` 上**打 tag → 建 Release。
+- **顺序**：先改版本号事实源（§8 坐标表指向的那一处）与 `CHANGELOG.md` → 提 PR 合入默认分支 → **在默认分支上**打 tag → 建 Release。
 - 未经明确要求，不得 `git tag` / 推送 tag / 建 Release —— 见 §4 红线第 3 条。
 
 ## 4. 红线（违反即回滚）

@@ -12,6 +12,16 @@
 
 ## [Unreleased]
 
+### 新增
+
+- `template-init.sh --branch <名称>`：新项目默认分支名可指定，`main`（默认）与 `master` 都支持，非法分支名直接拒绝
+
+### 变更
+
+- 分支名不再写死 `main`：根 `ci.yml` 与 `template/.github/workflows/build.yml` 的 push 触发同时监听 `main` / `master`
+- 模板文档统一按「默认分支（`main` 或 `master`）」表述：两份 `AGENTS.md`、`CONTRIBUTING.md`、`README.md`、`configuration.md`、`releasing.md`
+- `ci.yml` smoke test 断言 `--branch master` 生效，并断言非法分支名被拒绝
+
 ## [0.5.0] - 2026-11-01
 
 ### 新增

@@ -5,7 +5,9 @@ name: build
 
 on:
   push:
-    branches: [main]
+    # 默认分支名按仓库实际情况填：main 与 master 都已知，两者都监听；
+    # 用了别的名字（如 trunk）时把那个名字加进来即可。
+    branches: [main, master]
     tags: ['v*']
   pull_request:
 
@@ -37,7 +39,7 @@ jobs:
           echo "::warning::CI 尚未配置：请在 .github/workflows/build.yml 填写真实的安装 / lint / 测试命令"
 
   # 门禁：feat/fix 改了代码却没更新 CHANGELOG，就拦下（防「CHANGELOG 欠账」）。
-  # 只在 pull_request 时跑——push 到 main 时代码已合并，再检查无意义。
+  # 只在 pull_request 时跑——push 到默认分支时代码已合并，再检查无意义。
   # 三级响应：
   #   - PR 描述含 `[skip changelog]` → 跳过（豁免口，用于纯测试/CI/无行为变化的重构）
   #   - feat/fix 的代码改动、未更新 CHANGELOG → 失败（硬拦）

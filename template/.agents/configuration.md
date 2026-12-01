@@ -17,11 +17,16 @@ Windows 说明：所有示例命令均可在 Git Bash 下执行；传入 `C:\...
 
 ### 默认分支
 
-`main`。重命名已有仓库：
+`main` 或 `master`，两者模板都支持：`build.yml` 的 push 触发同时监听这两个分支名，本文其余地方的「默认分支」都指你仓库的实际设置。新项目用什么名字由生成时的 `--branch` 决定，不必事后改名。
+
+已有仓库改名（`master` → `main`，反向同理）：
 
 ```bash
 git branch -m master main
+git push -u origin main
 ```
+
+推送后在 GitHub 的 Settings → General → Default branch 把默认分支切过去，再按 §4 配分支保护。
 
 ### 提交署名（仓库级）
 
@@ -83,7 +88,7 @@ git update-index --chmod=+x scripts/x.sh       # 修复
 
 1. **启用 Actions**：Settings → Actions → General → Allow all actions and reusable workflows。
 2. **收紧权限**：同页 Workflow permissions 选 *Read repository contents*（与 workflow 里的 `permissions: contents: read` 一致）。
-3. **设置分支保护**：Settings → Branches → Add branch protection rule，分支名填 `main`，
+3. **设置分支保护**：Settings → Branches → Add branch protection rule，分支名填你的默认分支（`main` 或 `master`），
    - 勾选 *Require a pull request before merging*
    - 勾选 *Require status checks to pass before merging*，搜索并勾选 **`test`**
 
@@ -156,7 +161,7 @@ Secret scanning 与代码扫描在私有仓库要付费方案，按需取舍。�
 - [ ] 确认 `.gitattributes` 已随仓库提交（库内 LF）
 - [ ] 确认 shell 脚本索引模式为 `100755`
 - [ ] GitHub：启用 Actions、收紧 Workflow permissions
-- [ ] GitHub：为 `main` 开启分支保护 + required status checks
+- [ ] GitHub：为默认分支（`main` 或 `master`）开启分支保护 + required status checks
 - [ ] GitHub：开启 Dependabot 漏洞告警与自动修复 —— 见 §5「依赖更新与漏洞防护」
 - [ ] （可选，仅仓库要公开时）补齐社区健康文件 —— 见 §4「仓库公开时再补的社区健康文件」
 - [ ] （可选，仅做文档站时）确认 `docs` 里没有不该公开的内容 —— 见 §6「文档站与静态发布」

@@ -11,7 +11,7 @@
 - [ ] 全部测试通过；Lint 与格式化检查通过
 - [ ] CI 在待发版的那个 commit 上全绿
 - [ ] `CHANGELOG.md` 的 `[Unreleased]` 已写全本次要发的改动，且分类（Added / Changed / Fixed …）正确
-- [ ] 待发版 commit 已经合入 `main`（只在 `main` 上发版，不在功能分支上发）
+- [ ] 待发版 commit 已经合入默认分支（`main` 或 `master`；只在默认分支上发版，不在功能分支上发）
 
 > 这份清单有机械兜底：推送 `v*` tag 时 `build.yml` 的 `Release guard` 会校验 `CHANGELOG.md` 有对应版本节、`ROADMAP.md` 无 `in-progress` 行。漏了前置条件，流水线直接红。
 
@@ -34,24 +34,24 @@
 3. **改 `CHANGELOG.md`**：
    - 把 `[Unreleased]` 改成 `[X.Y.Z] - YYYY-MM-DD`；
    - 在文件顶部补回一个**空的** `[Unreleased]` 节，供下次改动使用。
-4. **提 PR 并合并**：发版改动走正常 PR 流程（`main` 是保护分支，禁止直推），commit type 用 `chore`。
-5. **打 tag**：切到合并后的 `main`，打**带注释**的 tag（便于事后查什么时候、为什么发的）：
+4. **提 PR 并合并**：发版改动走正常 PR 流程（默认分支是保护分支，禁止直推），commit type 用 `chore`。
+5. **打 tag**：切到合并后的默认分支，打**带注释**的 tag（便于事后查什么时候、为什么发的）：
 
    ```bash
-   git checkout main
+   git checkout main        # 默认分支是 master 时就换成 master
    git pull
    git tag -a vX.Y.Z -m "release: X.Y.Z"
    git push origin vX.Y.Z
    ```
 
 6. **建 Release**：title 填 `vX.Y.Z`（与 tag 一致）；说明正文直接取自 `CHANGELOG.md` 的 `[X.Y.Z]` 节，**不要另写一套**——两套说明必然对不上。
-7. **收尾核对**：Release 页面正常、tag 指向的 commit 就是刚合入 `main` 的那个 commit。
+7. **收尾核对**：Release 页面正常、tag 指向的 commit 就是刚合入默认分支的那个 commit。
 
 ## 4. 常见错误
 
 | 错误 | 后果 | 正确做法 |
 |---|---|---|
-| 在功能分支上打 tag | tag 指向一个从未进 `main` 的 commit，使用者拿不到 | 先合并，再在 `main` 上打 tag |
+| 在功能分支上打 tag | tag 指向一个从未进默认分支的 commit，使用者拿不到 | 先合并，再在默认分支上打 tag |
 | tag 带 `v`，CHANGELOG 也写 `v` | 不符 Keep a Changelog 惯例，工具解析不到 | `CHANGELOG.md` 里**不带** `v` |
 | Release title 自拟（如「秋季版本」） | 按 tag 检索不到对应 Release | title 与 tag 完全一致 |
 | 忘了补回空的 `[Unreleased]` | 下次改动无处可记，容易直接追加进已发布版本节 | 改版本节的同一回合补回 |

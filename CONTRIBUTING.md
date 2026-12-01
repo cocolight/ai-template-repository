@@ -7,6 +7,7 @@
 
 - `main` 为保护分支，不要直接推送。
 - 从 `main` 切 `feature/<名称>` 分支，一个功能一个分支。
+- 本仓库用 `main`；生成的项目默认分支可由 `template-init.sh --branch` 指定为 `master`，模板文档一律按「默认分支」表述，不写死 `main`。
 
 ## 提交规范
 
@@ -60,7 +61,7 @@ git config core.hooksPath .githooks
 
 期望：产物里**没有** `template/`、`TEMPLATE.md`、`example/`、`scripts/template-init.sh`、`.github/workflows/ci.yml`，但**有** `README.md`、`AGENTS.md`、`LICENSE`、`.github/workflows/build.yml`，且无 `.gitkeep`、保留 `src/` `tests/` `scripts/` 三个目录。
 
-CI 对 `example/` 的 lint/test 按改动范围触发：PR 只跑改动涉及的示例（改 `ci.yml` 本身则两个都跑），push 到 `main` 全量。
+CI 对 `example/` 的 lint/test 按改动范围触发：PR 只跑改动涉及的示例（改 `ci.yml` 本身则两个都跑），push 到默认分支（`main` / `master`）全量。
 
 ## 发版
 

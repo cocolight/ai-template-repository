@@ -40,6 +40,7 @@ Python / Rust 示例的真实检查命令见 `ci.yml` 的 `python-example` / `ru
 ## 3. 工作流
 
 - 保护分支 `main`，禁止直接推送。
+- 主分支名不写死：本仓库是 `main`，生成的项目可用 `--branch master`；模板文档统一按「默认分支」表述，`ci.yml` 与 `build.yml` 的 push 触发同时监听 `main` / `master`。
 - 一个功能 = 一个 `feature/<名称>` 分支 = 一个 PR。
 - **推 commit 前先 `gh pr view <n> --json state` 确认 PR 仍 OPEN**；已 merge 就不要再往旧分支 push（commit 会成孤儿、不进 main）。
 - 提交：Conventional Commits，type 用英文前缀（`feat`/`fix`/`docs`/`test`/`chore`/`refactor`/`ci`）；描述可用中文；标题总长 ≤ 72 字符。
@@ -91,7 +92,7 @@ Python / Rust 示例的真实检查命令见 `ci.yml` 的 `python-example` / `ru
 - [ ] 产物**不含**任何工具层文件（`template/`、`TEMPLATE.md`、`payload.txt`、`example/`、`scripts/`、`.githooks/`、`.github/workflows/ci.yml`）
 - [ ] 产物**不含** `.gitkeep`，`src/` `tests/` 目录都在
 - [ ] 产物不预置 `docs/`：工程文档在 `.agents/`，`docs` 全归使用者
-- [ ] 产物无残留 `{{PROJECT_NAME}}` / `{{YEAR}}` 占位符，默认分支为 `main`
+- [ ] 产物无残留 `{{PROJECT_NAME}}` / `{{YEAR}}` 占位符，默认分支与 `--branch` 一致（默认 `main`）
 - [ ] 根 `.gitattributes` 与 `template/.gitattributes` 内容一致
 - [ ] `./scripts/check-fast.sh` 通过（工具层 + payload 门禁）
 - [ ] 产物在初始状态下能跑通自己的 `./scripts/check-fast.sh`
