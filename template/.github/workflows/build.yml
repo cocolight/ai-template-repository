@@ -24,7 +24,8 @@ jobs:
 
       # 结构类断言只有一份，在 scripts/check-fast.sh：本地 pre-commit 与这里跑同一个脚本。
       # 覆盖 AGENTS.md 行数（≤200）、CHANGELOG 条目体积（≤150 字符）、
-      # .agents/ 文档是否都进了 AGENTS.md §1 路由表、skill frontmatter 字段。
+      # .agents/ 文档是否都进了 AGENTS.md §1 路由表、skill frontmatter 字段、
+      # §2 命令引用的脚本是否存在。
       # 不要把断言抄一份到这里 —— 两份必然漂移。
       - name: 快速门禁
         run: ./scripts/check-fast.sh
