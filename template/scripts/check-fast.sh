@@ -73,6 +73,36 @@ $f 缺 frontmatter 字段 description"; fi
   fi
 fi
 
+# 5. 命令引用：AGENTS.md §2 表里的脚本路径必须存在。
+#    写了命令却指向不存在的脚本，AI 只会照抄失败，或者谎称「已跑过」。
+#    只认反引号里以 ./ 或 scripts/ 开头的 token（`npm run x`、`make x` 由工具解析路径，不在此列）；
+#    解释器前缀（node / python / sh 等）之后的路径同样校验。含通配符的 token 是示例，跳过。
+if [ -f AGENTS.md ]; then
+  cmd_missing=$(awk '/^## 2[. ]/ { inn = 1; next } /^## / { inn = 0 } inn' AGENTS.md \
+    | grep -o '`[^`]*`' | tr -d '`' \
+    | while IFS= read -r token; do
+        # 按空格切开，取命令与它的第一个参数（shellcheck 会报有意为之的分词）
+        # shellcheck disable=SC2086
+        set -- $token
+        p=${1:-}
+        case "$p" in
+          node|python|python3|bash|sh|deno|bun|pwsh) p=${2:-} ;;
+        esac
+        case "$p" in
+          *'*'*|*'{'*|*'<'*|*'$'*|*'~'*|'') continue ;;
+        esac
+        case "$p" in
+          ./*|scripts/*) [ -e "$p" ] || printf '%s\n' "$p" ;;
+        esac
+      done) || true
+  if [ -z "$cmd_missing" ]; then
+    ok "AGENTS.md §2 命令引用的脚本都存在"
+  else
+    bad "AGENTS.md §2 引用了不存在的脚本：
+$cmd_missing"
+  fi
+fi
+
 if [ "$fail" -ne 0 ]; then
   printf '\n门禁未通过：修正后再提交。不要用 --no-verify 绕过。\n' >&2
   exit 1

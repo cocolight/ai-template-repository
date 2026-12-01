@@ -15,11 +15,15 @@
 ### 新增
 
 - `template-init.sh --branch <名称>`：新项目默认分支名可指定，`main`（默认）与 `master` 都支持，非法分支名直接拒绝
+- `template/ROADMAP.md` 增加「模块」列：写改动的落点，多任务并行时按它切分工作面
+- `template/.agents/releasing.md` 增加升位判据表：按 `CHANGELOG` 分类判定 patch / minor / major
+- `template/scripts/check-fast.sh` 新增断言：`AGENTS.md` §2 命令引用的脚本必须存在（理由：文档指向不存在的脚本，AI 只会照抄失败或谎报已跑过）
 
 ### 变更
 
 - 分支名不再写死 `main`：根 `ci.yml` 与 `template/.github/workflows/build.yml` 的 push 触发同时监听 `main` / `master`
 - 模板文档统一按「默认分支（`main` 或 `master`）」表述：两份 `AGENTS.md`、`CONTRIBUTING.md`、`README.md`、`configuration.md`、`releasing.md`
+- `template/AGENTS.md`：§0 增加术语与旧称槽位，§7 改为「能力 → 唯一入口」表，§6 补聚合文件由主线串行预填
 - `ci.yml` smoke test 断言 `--branch master` 生效，并断言非法分支名被拒绝
 
 ## [0.5.0] - 2026-11-01

@@ -51,16 +51,16 @@ cd my-project
 
 | 文件 | 作用 |
 |------|------|
-| `AGENTS.md` | 给 AI 编码助手的规则：路由表、常用命令、红线（分级）、DoD、单一事实源坐标、同改矩阵 |
+| `AGENTS.md` | 给 AI 编码助手的规则：项目与术语、路由表、常用命令、红线（分级）、DoD、单一事实源坐标、同改矩阵 |
 | `README.md` | 项目说明骨架（含 TODO 占位） |
-| `ROADMAP.md` | 功能清单 + **验收标准** 列 |
+| `ROADMAP.md` | 功能清单：**模块**（改动落点）/ 分支 / 状态 / 依赖 / **验收标准** 列 |
 | `CONTRIBUTING.md` | 分支 / 提交 / PR 规范、本地检查与钩子安装 |
 | `CHANGELOG.md` | 变更记录骨架（Keep a Changelog） |
 | `.agents/architecture.md` | 架构与代码约定 |
 | `.agents/configuration.md` | 仓库与项目配置说明（环境 / Git / 行尾 / CI / 分支保护 / 依赖安全 / 文档站） |
 | `.agents/definition-of-done.md` | 完成定义（DoD）+ 测试质量基线 |
 | `.agents/extension-points.md` | 「要加 X 改哪里」：加规则 / 文档 / CI 检查 / 决策 / skill / 换技术栈 |
-| `.agents/releasing.md` | 发版流程：前置条件、命名规则（tag / Release title / CHANGELOG 版本节）、常见错误 |
+| `.agents/releasing.md` | 发版流程：前置条件、命名规则（tag / Release title / CHANGELOG 版本节）、升位判据、常见错误 |
 | `.agents/adr/` | 架构决策记录（含模板与首条记录） |
 | `.agents/skills/README.md` | AI skill 的契约与工具映射（模板不预置具体 skill） |
 | `LICENSE` | MIT 许可证正文（年份与项目名已由脚本填好） |
