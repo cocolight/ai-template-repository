@@ -5,6 +5,7 @@
 ## 关联
 
 - ROADMAP 行：（编号；小改动 / bugfix 写「无」）
+- 模块阶段：（`vibe` / `draft` / `baseline`；`baseline` 须说明规格与验收用例已同改）
 
 ## 检查
 

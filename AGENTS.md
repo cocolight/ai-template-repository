@@ -32,8 +32,11 @@
 | 安装依赖 | 无（仅需 POSIX `sh` + Git ≥ 2.28；Windows 用 Git Bash） |
 | 安装提交钩子 | `git config core.hooksPath .githooks`（每个 clone 一次） |
 | 运行 | `./scripts/template-init.sh --dry-run ../demo`（只打印不落盘） |
+| 全量验证（与 CI 同一条命令） | `./scripts/check-all.sh`（门禁 → 产物结构 → 共存示例 → shellcheck） |
 | 结构类门禁 | `./scripts/check-fast.sh`（本地钩子与 CI 共用同一份） |
-| 产物核对 | 见 [CONTRIBUTING.md](CONTRIBUTING.md)「改完模板后的自检」 |
+| 产物结构 / 死链 | `./scripts/check-product.sh` |
+| 共存示例（规格 / 日志 / 辅助脚本） | `./scripts/check-example.sh` |
+| 人工核对清单 | 见 [CONTRIBUTING.md](CONTRIBUTING.md)「本地检查」 |
 | Lint | `shellcheck scripts/*.sh template/scripts/*.sh .githooks/* template/.githooks/*` |
 | 格式化检查 | 无（仓库统一 LF，由 `.gitattributes` 强制） |
 
@@ -47,6 +50,7 @@ Python / Rust 示例的真实检查命令见 `ci.yml` 的 `python-example` / `ru
 - **推 commit 前先 `gh pr view <n> --json state` 确认 PR 仍 OPEN**；已 merge 就不要再往旧分支 push（commit 会成孤儿、不进 main）。
 - 提交：Conventional Commits，type 用英文前缀（`feat`/`fix`/`docs`/`test`/`chore`/`refactor`/`ci`）；描述可用中文；标题总长 ≤ 72 字符。
 - 本仓库的架构决策只记在 `CHANGELOG.md`；**不维护工具层 ADR**（`template/.agents/adr/` 属生成物，不随工具层维护）。
+- 本仓库同样**不维护工具层规格与探索日志**：`template/.agents/specs/` 与 `template/logs/` 属 payload，根目录不放同名目录。工具层的一次改动是否「做完」由 §5 DoD 与 CI 判定。
 
 ### 发版（打 tag / 建 Release）
 
@@ -65,9 +69,9 @@ Python / Rust 示例的真实检查命令见 `ci.yml` 的 `python-example` / `ru
 
 **阻断级（不可触碰）**
 
-1. 不得删除 / 跳过 / 弱化 `ci.yml` 里的任何断言（含 `shellcheck`、smoke test、两个 example 的 lint/test），不得让检查变绿。
+1. 不得删除 / 跳过 / 弱化 `ci.yml` 与 `scripts/check-*.sh` 里的任何断言（含 `shellcheck`、产物结构断言、死链检查、共存示例、两个 example 的 lint/test），不得让检查变绿。断言搬家不等于可以删。
 2. **不得把 payload 文件放回仓库根目录。** 放错位置会让新项目静默混入工具层文件 —— 这正是本次重构要消除的缺陷。
-3. **不得修改 `template/` 内的占位符语义。** `{{PROJECT_NAME}}` 与 `{{YEAR}}` 是生成物的唯一替换源；把占位符字面写进 `template/` 以外的文件是安全的，写进 `template/` 内会在生成时被替换掉。
+3. **不得修改 `template/` 内的占位符语义，也不得引入第三个占位符。** `{{PROJECT_NAME}}` 与 `{{YEAR}}` 是生成物的唯一替换源，`template-init.sh` 只替换这两个；新增 `{{XXX}}` 会原样留在每个新项目里（`template/.agents/spec-template.md` 因此用「（模块名）」文本而非占位符）。把这两个占位符字面写进 `template/` 以外的文件是安全的。
 4. **不得让 `template/` 缺失。** `template-init.sh` 在该目录缺失时以退出码 5 硬失败；新增工具层文件时请确认没误删 `template/`。
 5. 不得擅自 `git commit` / `push` / `push --tags` / `tag` / `rebase` / `reset` / `--force`、创建 Release、切分支或改远程；仅在明确要求时执行。**发版尤其如此**：tag 与 Release 对外可见、发布后撤不干净，规则见 §3「发版」。
 6. 不得为了让检查「变绿」而修改 CI、hook、lint 配置或断言阈值。
@@ -97,7 +101,9 @@ Python / Rust 示例的真实检查命令见 `ci.yml` 的 `python-example` / `ru
 - [ ] 产物无残留 `{{PROJECT_NAME}}` / `{{YEAR}}` 占位符，默认分支与 `--branch` 一致（默认 `main`）
 - [ ] 根 `.gitattributes` 与 `template/.gitattributes` 内容一致
 - [ ] `./scripts/check-fast.sh` 通过（工具层 + payload 门禁）
-- [ ] 产物在初始状态下能跑通自己的 `./scripts/check-fast.sh`
+- [ ] 产物在初始状态下能跑通自己的 `./scripts/check-all.sh`
+- [ ] 产物在初始状态下 `./scripts/check-ready.sh` **必须红**（未填实的骨架不该显示为就绪；永远绿的检查等于没有检查）
+- [ ] `payload.txt` 已登记新增的 payload 文件，`template/scripts/*.sh` 索引模式为 `100755`
 - [ ] `shellcheck scripts/*.sh template/scripts/*.sh .githooks/* template/.githooks/*` 通过
 - [ ] 改动了 `example/` 的测试符合测试质量基线：断言行为而非实现、测试名说清场景、拒绝空转断言（详见 `template/.agents/definition-of-done.md`）
 - [ ] 改动了 `template/` 就已同步 `TEMPLATE.md` 中受影响的路径描述
@@ -126,10 +132,12 @@ Python / Rust 示例的真实检查命令见 `ci.yml` 的 `python-example` / `ru
 | `template/` 里 payload 文件的**路径变化**（改名 / 移动） | 除上面一行外，还要过：`TEMPLATE.md`「新项目开工清单」与「哪些文件不要改」表、`TEMPLATE.md` 自检正向断言列表、`ci.yml` 的「仓库结构自检」；**payload 文档内的相对链接**（层级一变，`../x` 就会指空，由「产物内文档死链检查」判定）；以及根 `AGENTS.md` / `CONTRIBUTING.md` / `ROADMAP.md` / `CHANGELOG.md` 里的引用 —— 工具层这侧的引用由 `scripts/check-fast.sh` 机械判定，漏改会红 |
 | `template/` 里的**规则 / 能力**（红线 / DoD / 工作流 / 矩阵） | 根 `AGENTS.md` 的对应章节；根 `CHANGELOG.md` 记录 |
 | `template/` 里的路径描述 | `TEMPLATE.md`「新项目开工清单」与「哪些文件不要改」 |
-| 根工具层文件的增 / 删 / 改名 | `README.md` 目录结构、`TEMPLATE.md`「不在你的项目里」、`ci.yml` 的「仓库结构自检」 |
+| 根工具层文件的增 / 删 / 改名 | `README.md` 目录结构、`TEMPLATE.md`「不在你的项目里」；`scripts/check-product.sh` 的产物结构断言 |
+| `template/.agents/workflow.md` 的**状态定义或流程** | `template/AGENTS.md` §3/§4、`template/.agents/definition-of-done.md` 的「按模块状态的差异」、`logs/README.md` 的归档规则、`template/ROADMAP.md` 的「阶段」列 |
+| `template/.agents/spec-draft.conf` 的键名或语义 | `template/scripts/spec-draft.sh`、`template/scripts/check-fast.sh` 的配置断言、`template/.agents/extension-points.md` 的「换技术栈时改哪里」 |
 | 脚本行为或选项 | `README.md` + `TEMPLATE.md` + `CONTRIBUTING.md` 三处描述一致 |
-| `scripts/check-fast.sh` 或 `.githooks/` | 两侧同步：工具层的做工具层检查、payload 的只做技术栈无关检查；断言不得复制进 `ci.yml`，那里只调用 |
-| 本地检查命令或门禁 | `CONTRIBUTING.md`「本地检查」→ `scripts/check-fast.sh` → `.github/workflows/ci.yml`，三处必须一致 |
+| `scripts/check-fast.sh` / `check-product.sh` / `check-example.sh` 或 `.githooks/` | 两侧同步：工具层的做工具层检查、payload 的只做技术栈无关检查；断言不得复制进 `ci.yml`，那里只调用 `scripts/check-all.sh` |
+| 本地检查命令或门禁 | `CONTRIBUTING.md`「本地检查」→ `scripts/check-all.sh` → `.github/workflows/ci.yml`，三处必须一致 |
 | 发版（打 tag / 建 Release） | §3「发版」；根 `CHANGELOG.md` 的 `[Unreleased]` 改名为 `[X.Y.Z] - 日期`（不带 v）并补回空节点。`template/.agents/releasing.md` 是同一能力的详细版，**两处不得打架** |
 | 章节标题 / 编号 | 全仓扫一遍按「§N」引用本文件的地方（根 `AGENTS.md`、`CONTRIBUTING.md`、`TEMPLATE.md`） |
 

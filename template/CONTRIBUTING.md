@@ -28,13 +28,27 @@
 git config core.hooksPath .githooks
 ```
 
-结构类断言只有一份，在 `scripts/check-fast.sh`，CI 调同一个脚本：
+一条命令跑完全部检查，与 CI 同源：
 
 ```bash
-./scripts/check-fast.sh
+./scripts/check-all.sh
 ```
 
-其余命令（安装依赖 / lint / 格式检查 / 测试）按本项目技术栈填写，须与 `AGENTS.md` §2「常用命令」完全一致。
+结构类断言只有一份，在 `scripts/check-fast.sh`；测试与 Lint 命令各写在 `.agents/test-cmd`、`.agents/lint-cmd` 一行里。其余命令（安装依赖 / 运行 / 格式化检查）按本项目技术栈填写，须与 `AGENTS.md` §2「常用命令」完全一致。
+
+骨架刚填好时跑一次就绪检查，确认没有遗留占位：
+
+```bash
+./scripts/check-ready.sh
+```
+
+## 改动前先判模块阶段
+
+- `vibe`：直接改代码，有结论的迭代记 `logs/`。
+- `draft`：改代码时同步改规格草稿。
+- `baseline`：先改 `.agents/specs/` 的规格与验收用例，再改代码，两者同一次提交。
+
+状态判定与回退条件见 `.agents/workflow.md`。
 
 ## 发版
 

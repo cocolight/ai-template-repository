@@ -123,6 +123,37 @@ else
   bad "工具层文档引用了不存在的 template/ 路径：$ref_bad"
 fi
 
+# 8. 仓库结构：守住「根是工具层、template/ 是数据层」这个核心性质。
+#    这些断言不需要生成产物，属于结构契约，所以放在这里而不在产物检查里。
+layout_bad=""
+for p in template/README.md template/AGENTS.md template/LICENSE \
+         template/.agents/workflow.md template/.agents/spec-template.md \
+         template/.agents/specs/README.md template/logs/README.md \
+         template/scripts/check-all.sh template/.agents/spec-draft.conf \
+         template/.github/workflows/build.yml template/.githooks/pre-commit; do
+  [ -e "$p" ] || layout_bad="$layout_bad
+仓库结构异常，缺少：$p"
+done
+# 工程文档在 .agents/，template/ 下不该再有 docs/
+[ ! -e template/docs ] || layout_bad="$layout_bad
+template/ 下不该有 docs/：工程文档属 .agents/，docs/ 归使用者"
+for f in TEMPLATE.md payload.txt .github/pull_request_template.md example/README.md; do
+  [ -e "$f" ] || layout_bad="$layout_bad
+工具层文件丢失：$f"
+done
+# build.yml 必须只在 template/ 下（留在根上会让本仓库跑一个空壳 job）
+[ ! -e .github/workflows/build.yml ] || layout_bad="$layout_bad
+build.yml 仍在根 .github/workflows/，必须移入 template/"
+for f in .github/workflows/ci.yml .githooks/pre-commit scripts/check-all.sh; do
+  [ -e "$f" ] || layout_bad="$layout_bad
+工具层文件丢失：$f"
+done
+if [ -z "$layout_bad" ]; then
+  ok "仓库结构：两层完整，build.yml 只在 template/ 下"
+else
+  bad "仓库结构不符：$layout_bad"
+fi
+
 if [ "$fail" -ne 0 ]; then
   printf '\n工具层门禁未通过：修正后再提交。不要用 --no-verify 绕过。\n' >&2
   exit 1

@@ -1,0 +1,10 @@
+# .agents/test-cmd —— 测试命令，一行
+#
+# scripts/check-all.sh 会原样执行第一个非注释行。注释与空行被忽略。
+# 例：pytest -q
+#     python3 -m unittest discover -s tests
+#     cargo test
+#     npm test
+#
+# 没有测试文件时可以留空（check-all 打印「跳过」）；
+# 一旦 tests/ 下出现测试文件，这里就必须填 —— 否则 check-all 判失败，那是假绿。

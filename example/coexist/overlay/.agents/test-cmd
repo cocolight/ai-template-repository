@@ -1,0 +1,2 @@
+# .agents/test-cmd —— 示例项目填好的测试命令
+python3 -m unittest discover -s tests

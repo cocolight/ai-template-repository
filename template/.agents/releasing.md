@@ -11,6 +11,7 @@
 - [ ] 全部测试通过；Lint 与格式化检查通过
 - [ ] CI 在待发版的那个 commit 上全绿
 - [ ] `CHANGELOG.md` 的 `[Unreleased]` 已写全本次要发的改动，且分类（Added / Changed / Fixed …）正确
+- [ ] 所有 `baseline` 模块的验收用例都有对应测试且通过（见 `.agents/workflow.md`）
 - [ ] 待发版 commit 已经合入默认分支（`main` 或 `master`；只在默认分支上发版，不在功能分支上发）
 
 > 这份清单有机械兜底：推送 `v*` tag 时 `build.yml` 的 `Release guard` 会校验 `CHANGELOG.md` 有对应版本节、`ROADMAP.md` 无 `in-progress` 行。漏了前置条件，流水线直接红。
@@ -56,6 +57,7 @@
 
 6. **建 Release**：title 填 `vX.Y.Z`（与 tag 一致）；说明正文直接取自 `CHANGELOG.md` 的 `[X.Y.Z]` 节，**不要另写一套**——两套说明必然对不上。
 7. **收尾核对**：Release 页面正常、tag 指向的 commit 就是刚合入默认分支的那个 commit。
+8. **同步规格基线**：`.agents/specs/README.md` 模块清单的「基线版本」列指向当前 tag，`.agents/specs/<module>.md` 头部的「基线版本」同回合改。
 
 ## 4. 常见错误
 
