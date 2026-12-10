@@ -33,4 +33,10 @@ mod tests {
     fn step_subtracts_delta() {
         assert_eq!(step(1, -1), 0);
     }
+
+    // 无下界钳制：允许计数变负（见 .agents/specs/counter.md 的非目标）
+    #[test]
+    fn step_allows_negative_counter() {
+        assert_eq!(step(0, -1), -1);
+    }
 }
