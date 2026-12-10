@@ -5,7 +5,7 @@
 | 示例 | 技术栈 | 看点 |
 |------|--------|------|
 | `rust-slint/` | Rust + Slint | `Cargo.toml` + `ui/*.slint` + `AGENTS.md`（Rust 专属规范：fmt/clippy） |
-| `python/` | Python + Typer | `pyproject.toml` + 包结构 + `AGENTS.md`（Python 专属规范：ruff/pytest） |
+| `python/` | Python + Typer | `pyproject.toml` + 包结构 + `AGENTS.md`（ruff/pytest）；`domain` 带真实 baseline 规格，另两个模块仍在 vibe |
 | `coexist/` | 技术栈无关（overlay） | 同一仓库里一个模块已 `baseline`、一个还在 `vibe`：规格、日志、测试三处对齐 |
 | `walkthrough.md` | — | 单模块从 vibe 走到 baseline 的文字讲解 |
 

@@ -5,6 +5,12 @@ py-task-cli — Python + Typer 命令行任务管理工具。
 
 ## 上下文入口
 按顺序读：`AGENTS.md`（本文件）→ `ROADMAP.md` → `README.md` → 相关源码与测试。
+改 `domain` 之前先读 `.agents/specs/domain.md`（该模块已 baseline）。
+
+## 模块阶段
+- `domain` 已 baseline：先改规格与验收用例，再改代码，两者同一次提交。
+- `storage` / `main` 处于 vibe：直接改代码，有结论的迭代记 `logs/`，别急着写规格。
+- 状态清单在 `.agents/specs/README.md`；升 baseline 前先跑 `python -m pytest`，保证每条用例都有测试。
 
 ## 语言与风格
 - 代码：Python 3.10+，含类型注解。用 `ruff check` 检查、`ruff format` 格式化。
@@ -18,6 +24,7 @@ py-task-cli — Python + Typer 命令行任务管理工具。
 
 ## 红线
 - 不得删除 / 跳过测试（含 `skip` / `xfail`）或改断言来骗过 CI；不得伪造「测试已通过」。
+- `baseline` 模块不得绕过规格：行为变更必须先落到 `.agents/specs/domain.md` 的验收用例上。
 - 大改动（>5 文件或 >200 行）先确认。
 - 不擅自 `git commit` / `push` / `tag` / 建 Release；不提交密钥。
 

@@ -14,7 +14,7 @@
 
 ### 新增
 
--
+- `example/python` 补 `domain` 模块的真实规格、归档日志与第三条验收用例：演示 baseline 模块与两个 vibe 模块共存的填满状态
 
 ### 变更
 
