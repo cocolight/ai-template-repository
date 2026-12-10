@@ -35,9 +35,9 @@ fi
 
 # ---- 占位文件和空目录 ----
 n=$(find "$DST" -name '.gitkeep' -not -path '*/.git/*' | wc -l | tr -d ' ')
-[ "$n" -eq 0 ] && ok "产物不含 .gitkeep" || bad "产物里有 $n 个 .gitkeep"
+if [ "$n" -eq 0 ]; then ok "产物不含 .gitkeep"; else bad "产物里有 $n 个 .gitkeep"; fi
 for d in src tests scripts; do
-  [ -d "$DST/$d" ] && ok "产物有 $d/" || bad "产物缺少目录：$d"
+  if [ -d "$DST/$d" ]; then ok "产物有 $d/"; else bad "产物缺少目录：$d"; fi
 done
 
 # ---- 占位符 ----
@@ -55,10 +55,10 @@ fi
 
 # ---- 默认分支 ----
 b=$(git -C "$DST" branch --show-current)
-[ "$b" = "main" ] && ok "默认分支为 main" || bad "默认分支是 $b，不是 main"
+if [ "$b" = "main" ]; then ok "默认分支为 main"; else bad "默认分支是 $b，不是 main"; fi
 ./scripts/template-init.sh --branch master "$T/newproj-master" >/dev/null 2>&1
 b=$(git -C "$T/newproj-master" branch --show-current 2>/dev/null || printf '')
-[ "$b" = "master" ] && ok "--branch master 生效" || bad "--branch master 未生效（当前 $b）"
+if [ "$b" = "master" ]; then ok "--branch master 生效"; else bad "--branch master 未生效（当前 $b）"; fi
 if ./scripts/template-init.sh --branch 'bad..name' "$T/newproj-bad" >/dev/null 2>&1; then
   bad "非法分支名未被拒绝"
 else
@@ -74,9 +74,9 @@ for f in template TEMPLATE.md payload.txt example scripts/template-init.sh \
   [ ! -e "$DST/$f" ] || leak="$leak
 $f"
 done
-[ -z "$leak" ] && ok "产物不含工具层文件" || bad "产物泄露了工具层文件：$leak"
+if [ -z "$leak" ]; then ok "产物不含工具层文件"; else bad "产物泄露了工具层文件：$leak"; fi
 # 工程文档在 .agents/，docs/ 全归使用者，模板不预置
-[ ! -e "$DST/docs" ] && ok "产物不预置 docs/" || bad "产物不应预置 docs/"
+if [ ! -e "$DST/docs" ]; then ok "产物不预置 docs/"; else bad "产物不应预置 docs/"; fi
 
 # ---- 正向断言：payload 必须真的复制到位 ----
 # 只有反向断言时，复制阶段整体失效会全绿通过，所以逐个确认关键文件存在。
@@ -97,17 +97,17 @@ for f in README.md AGENTS.md ROADMAP.md CONTRIBUTING.md CHANGELOG.md LICENSE \
   [ -f "$DST/$f" ] || miss="$miss
 $f"
 done
-[ -z "$miss" ] && ok "payload 文件全部到位" || bad "产物缺少文件：$miss"
+if [ -z "$miss" ]; then ok "payload 文件全部到位"; else bad "产物缺少文件：$miss"; fi
 
 [ -d "$DST/.github/workflows" ] || bad "产物缺少 .github/workflows"
-n=$(ls "$DST/.github/workflows" 2>/dev/null | wc -l | tr -d ' ')
-[ "$n" -eq 1 ] && ok "产物只有 build.yml 一个 workflow" || bad "产物里 workflow 数为 $n，应为 1"
+n=$(find "$DST/.github/workflows" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l | tr -d ' ')
+if [ "$n" -eq 1 ]; then ok "产物只有 build.yml 一个 workflow"; else bad "产物里 workflow 数为 $n，应为 1"; fi
 
 # ---- 可执行位（Windows 上本地测不出，这里连权限一起验证）----
 for f in scripts/check-all.sh scripts/check-fast.sh scripts/check-ready.sh \
          scripts/spec-draft.sh scripts/log-archive.sh scripts/context-budget.sh \
          .githooks/pre-commit; do
-  [ -x "$DST/$f" ] && ok "可执行位 $f" || bad "产物里 $f 没有可执行位"
+  if [ -x "$DST/$f" ]; then ok "可执行位 $f"; else bad "产物里 $f 没有可执行位"; fi
 done
 
 # ---- 产物自身的门禁必须能跑 ----
@@ -131,12 +131,16 @@ if diff -q .gitattributes template/.gitattributes >/dev/null 2>&1; then
 else
   bad "根 .gitattributes 与 template/.gitattributes 不一致"
 fi
-git check-attr eol -- scripts/template-init.sh | grep -q 'eol: lf' \
-  && ok "scripts/template-init.sh 被 eol=lf 覆盖" \
-  || bad "scripts/template-init.sh 未被 eol=lf 覆盖"
-git -C "$DST" check-attr eol -- scripts/check-all.sh | grep -q 'eol: lf' \
-  && ok "产物内脚本为 eol=lf" \
-  || bad "产物内脚本未被 eol=lf 覆盖"
+if git check-attr eol -- scripts/template-init.sh | grep -q 'eol: lf'; then
+  ok "scripts/template-init.sh 被 eol=lf 覆盖"
+else
+  bad "scripts/template-init.sh 未被 eol=lf 覆盖"
+fi
+if git -C "$DST" check-attr eol -- scripts/check-all.sh | grep -q 'eol: lf'; then
+  ok "产物内脚本为 eol=lf"
+else
+  bad "产物内脚本未被 eol=lf 覆盖"
+fi
 
 # ---- 产物内文档死链 ----
 # 生成本身不校验引用：payload 里的文件被复制进新项目后，任何指向「不随模板复制」
@@ -151,11 +155,13 @@ git -C "$DST" check-attr eol -- scripts/check-all.sh | grep -q 'eol: lf' \
 #   .claude/ .cursor/  其他 AI 工具的目录约定
 #   src/* logs/*  代码区与运行期日志：新产物里本来就没有，文档里写的都是例子
 #   */            以斜杠结尾的是目录，可能在运行期由脚本创建（如 logs/archive/）
+# 反引号写成八进制转义：单引号里直接写会被 shellcheck 判为命令替换（SC2016）
+BT=$(printf '\140')
 dead=$( cd "$DST" && find . -name '*.md' -not -path './.git/*' | while IFS= read -r f; do
           d=$(dirname "$f")
           {
             grep -o '](\([^)]*\))' "$f" 2>/dev/null | sed 's/^](//; s/)$//'
-            grep -o '`[A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*`' "$f" 2>/dev/null | tr -d '`'
+            grep -o "${BT}[A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*${BT}" "$f" 2>/dev/null | tr -d "$BT"
           } | sort -u | while IFS= read -r l; do
             base="${l%%#*}"
             case "$base" in

@@ -145,6 +145,8 @@ fi
 
 TODAY=$(date +%Y-%m-%d)
 CODEPATH=${CODE:-（待人工确认）}
+# 反引号写成八进制转义：单引号里直接写会被 shellcheck 判为命令替换（SC2016）
+BT=$(printf '\140')
 
 # ---- 写草稿 ----
 {
@@ -155,7 +157,7 @@ CODEPATH=${CODE:-（待人工确认）}
   printf '%s\n' '- 基线版本：（升 baseline 时填当前 commit 短哈希或 tag；draft 阶段留空）'
   printf '%s\n' '- 一句话职责：（待人工确认）'
   printf '\n'
-  printf '%s\n' '> 本文件由 `scripts/spec-draft.sh` 从现有代码与 `logs/` 机械搬运生成，**只是草稿**。'
+  printf '%s\n' "> 本文件由 ${BT}scripts/spec-draft.sh${BT} 从现有代码与 ${BT}logs/${BT} 机械搬运生成，**只是草稿**。"
   printf '%s\n' '> 脚本不做判断：没有写目标、没有定非目标、没有编验收用例。'
   printf '%s\n' '> 所有「（待人工确认）」必须人工填实；「非目标」为空或验收用例无法判定的草稿不得升 baseline。'
   printf '\n'

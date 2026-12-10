@@ -54,15 +54,21 @@ else
 fi
 
 # 3. 两个模块状态共存：一个有规格且标 baseline，一个无规格只有日志
-grep -q '^- 模块状态：baseline' .agents/specs/summary.md 2>/dev/null \
-  && ok "summary 处于 baseline（有规格）" \
-  || bad "summary 未标 baseline"
-[ ! -e .agents/specs/parser.md ] \
-  && ok "parser 无规格文件（处于 vibe）" \
-  || bad "parser 不应有规格文件（它就是 vibe 状态的示范）"
-[ -f logs/2026-12-10-parser-01.md ] \
-  && ok "parser 有探索日志" \
-  || bad "parser 缺探索日志（vibe 阶段的唯一痕迹）"
+if grep -q '^- 模块状态：baseline' .agents/specs/summary.md 2>/dev/null; then
+  ok "summary 处于 baseline（有规格）"
+else
+  bad "summary 未标 baseline"
+fi
+if [ ! -e .agents/specs/parser.md ]; then
+  ok "parser 无规格文件（处于 vibe）"
+else
+  bad "parser 不应有规格文件（它就是 vibe 状态的示范）"
+fi
+if [ -f logs/2026-12-10-parser-01.md ]; then
+  ok "parser 有探索日志"
+else
+  bad "parser 缺探索日志（vibe 阶段的唯一痕迹）"
+fi
 
 # 4. 草稿脚本：对 vibe 模块生成草稿，草稿必须结构合规、状态必须是 draft
 if ./scripts/spec-draft.sh parser >/dev/null 2>&1; then
@@ -70,9 +76,11 @@ if ./scripts/spec-draft.sh parser >/dev/null 2>&1; then
 else
   bad "spec-draft 生成失败"
 fi
-grep -q '^- 模块状态：draft' .agents/specs/parser.md 2>/dev/null \
-  && ok "草稿状态为 draft（脚本不得生成 baseline）" \
-  || bad "草稿状态不是 draft"
+if grep -q '^- 模块状态：draft' .agents/specs/parser.md 2>/dev/null; then
+  ok "草稿状态为 draft（脚本不得生成 baseline）"
+else
+  bad "草稿状态不是 draft"
+fi
 if ./scripts/check-fast.sh >/dev/null 2>&1; then
   ok "草稿结构合规（门禁在草稿存在时仍通过）"
 else
@@ -136,9 +144,11 @@ else
   bad "未归档提醒未触发"
 fi
 
-./scripts/log-archive.sh summary >/dev/null 2>&1 \
-  && ok "log-archive 归档 baseline 模块" \
-  || bad "log-archive 归档失败"
+if ./scripts/log-archive.sh summary >/dev/null 2>&1; then
+  ok "log-archive 归档 baseline 模块"
+else
+  bad "log-archive 归档失败"
+fi
 if [ -f logs/archive/summary.md ] && [ ! -f logs/2026-12-10-summary-01.md ]; then
   ok "归档文件已生成、原始分文件已删除"
 else
