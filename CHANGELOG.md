@@ -15,6 +15,7 @@
 ### 新增
 
 - `example/python` 补 `domain` 模块的真实规格、归档日志与第三条验收用例：演示 baseline 模块与两个 vibe 模块共存的填满状态
+- `example/rust-slint` 补 `counter` 模块的真实规格与归档日志：Rust 侧也有 baseline 样板，验收用例指向 `src/main.rs` 的单元测试
 
 ### 变更
 

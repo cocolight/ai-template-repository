@@ -28,6 +28,7 @@
 | 14 | 门禁分层：check-all / check-ready / 提示级检查 | done | 产物初始状态通过 `check-all.sh`、`check-ready.sh` 必红（由 `check-product.sh` 判定）；`--no-hints` 能关闭提示级 |
 | 15 | 断言从 CI 搬进脚本，本地可复现 | done | 根 `ci.yml` 的 template job 只调用 `scripts/check-all.sh`，不再内联 smoke 与死链断言；`scripts/check-*.sh` 覆盖全部断言 |
 | 16 | `example/python` 补真实规格，作为三阶段样板 | done | `.agents/specs/domain.md` 的 3 条验收用例均指向 `tests/test_domain.py` 的具体测试；`pytest` 5 项通过、`ruff` 与 `lint-imports` 通过；`specs/README.md` 模块清单与 `ROADMAP.md`「阶段」列一致 |
+| 17 | `example/rust-slint` 补真实规格，Rust 侧也有 baseline 样板 | done | `.agents/specs/counter.md` 的 3 条用例均指向 `src/main.rs::tests::*`；`cargo fmt --check` / `cargo clippy` / `cargo test` 通过；`specs/README.md` 与 `ROADMAP.md`「阶段」列一致 |
 
 ## 已知取舍
 
