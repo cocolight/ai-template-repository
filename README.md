@@ -51,21 +51,25 @@ ai-template-repository/
 ├── LICENSE              # 本仓库许可证
 ├── scripts/
 │   ├── template-init.sh # 项目生成器
-│   └── check-fast.sh    # 工具层 + payload 门禁（本地钩子与 CI 共用）
+│   ├── check-fast.sh    # 工具层结构门禁（本地钩子与 CI 共用）
+│   ├── check-product.sh # 产物结构断言 + 产物内文档死链
+│   ├── check-example.sh # 共存示例：真跑规格草稿、日志归档与负向断言
+│   └── check-all.sh     # 一条命令跑完全部（CI 只调用它）
 ├── .githooks/
 │   └── pre-commit       # 提交前门禁（git config core.hooksPath .githooks）
 ├── .github/
 │   ├── workflows/
 │   │   └── ci.yml       # 校验脚本 + 按改动范围跑 example/ 的 lint 与测试
 │   └── pull_request_template.md  # PR 描述骨架（工具层版）
-├── example/             # 填好的示例项目（Python / Rust），仅供参照，不会进新项目
+├── example/             # 参照示例：Python / Rust 两份填好的项目 + coexist（共存流程示例）
 └── template/            # ★ 项目骨架，整目录复制进新项目
     ├── README.md / AGENTS.md / ROADMAP.md / CONTRIBUTING.md / CHANGELOG.md
     ├── LICENSE / THIRD-PARTY.md / .gitignore / .gitattributes
-    ├── .agents/         # 工程协作文档：架构、配置、DoD、发版、扩展点、ADR、skills
+    ├── .agents/         # 工程协作文档：流程、规格、架构、配置、DoD、发版、扩展点、ADR、skills
+    ├── logs/            # 探索日志的格式契约（vibe 阶段）
     ├── .githooks/       # 提交前门禁
     ├── .github/workflows/build.yml
-    ├── scripts/check-fast.sh
+    ├── scripts/         # check-all / check-fast / check-ready / spec-draft / log-archive / context-budget
     └── src/  tests/     # 空目录占位
 ```
 
@@ -86,6 +90,7 @@ ai-template-repository/
 ## 下一步
 
 - 生成项目后要做什么 → [TEMPLATE.md](TEMPLATE.md)「新项目开工清单」
+- 模块从「凭感觉写」到「按规格写」怎么过渡 → 生成物里的 `.agents/workflow.md`
 - 改完模板如何自检 → [CONTRIBUTING.md](CONTRIBUTING.md)
 - 想看骨架填满是什么样 → [`example/`](example/)
 

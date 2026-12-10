@@ -40,7 +40,7 @@ cd my-project
 
 ## 手动使用（不用脚本）
 
-1. 把 `template/` 目录下的**全部内容**复制为你新项目的内容（等价于 `cp -a template/. <新项目>/`）；`.gitkeep` 占位文件**不要复制**，但要把 `src/`、`tests/`、`scripts/` 三个目录用 `mkdir` 建出来（否则它们会随占位文件一起消失）；
+1. 把 `template/` 目录下的**全部内容**复制为你新项目的内容（等价于 `cp -a template/. <新项目>/`）；`.gitkeep` 占位文件**不要复制**，但要把 `src/`、`tests/` 两个空目录用 `mkdir` 建出来（否则它们会随占位文件一起消失；`scripts/` 有真实脚本，不需要重建）；
 2. 全局替换 `{{PROJECT_NAME}}` 与 `{{YEAR}}`；
 3. 填好 `AGENTS.md` §2「常用命令」表与 `README.md` 的 TODO；
 4. `git init -b main && git add -A && git commit -m "chore: initialize project"`（沿用 `master` 就把 `-b main` 换成 `-b master`）。
@@ -53,23 +53,34 @@ cd my-project
 |------|------|
 | `AGENTS.md` | 给 AI 编码助手的规则：项目与术语、路由表、常用命令、红线（分级）、DoD、单一事实源坐标、同改矩阵 |
 | `README.md` | 项目说明骨架（含 TODO 占位） |
-| `ROADMAP.md` | 功能清单：**模块**（改动落点）/ 分支 / 状态 / 依赖 / **验收标准** 列 |
+| `ROADMAP.md` | 功能清单：**模块**（改动落点）/ **阶段** / 分支 / 状态 / 依赖 / **验收标准** 列 |
 | `CONTRIBUTING.md` | 分支 / 提交 / PR 规范、本地检查与钩子安装 |
 | `CHANGELOG.md` | 变更记录骨架（Keep a Changelog） |
-| `.agents/architecture.md` | 架构与代码约定 |
-| `.agents/configuration.md` | 仓库与项目配置说明（环境 / Git / 行尾 / CI / 分支保护 / 依赖安全 / 文档站） |
-| `.agents/definition-of-done.md` | 完成定义（DoD）+ 测试质量基线 |
-| `.agents/extension-points.md` | 「要加 X 改哪里」：加规则 / 文档 / CI 检查 / 决策 / skill / 换技术栈 |
+| `.agents/workflow.md` | 模块三阶段（vibe / draft / baseline）与状态迁移，本模板的流程核心 |
+| `.agents/spec-template.md` | 单份模块规格模板：目标 / 非目标 / 契约 / 边界 / 验收用例 / 变更记录 |
+| `.agents/specs/README.md` | 模块规格库的契约与人工维护的模块清单 |
+| `.agents/spec-draft.conf` | `spec-draft.sh` 的探测规则（找模块路径 / 抽符号 / 认测试），换技术栈只改这里 |
+| `.agents/test-cmd` `.agents/lint-cmd` | 测试与 Lint 命令各一行，`check-all.sh` 直接读 |
+| `.agents/architecture.md` | 架构与代码约定（含分层、参考实现索引、腐化信号） |
+| `.agents/configuration.md` | 仓库与项目配置说明（环境 / Git / 行尾 / 门禁脚本分工 / CI / 分支保护 / 依赖安全 / 文档站） |
+| `.agents/definition-of-done.md` | 完成定义（DoD）+ 按类型与按模块状态的差异 + 测试质量基线 |
+| `.agents/extension-points.md` | 「要加 X 改哪里」：转规格 / 换技术栈 / 加规则 / 文档 / CI 检查 / 决策 / skill |
 | `.agents/releasing.md` | 发版流程：前置条件、命名规则（tag / Release title / CHANGELOG 版本节）、升位判据、常见错误 |
-| `.agents/adr/` | 架构决策记录（含模板与首条记录） |
+| `.agents/adr/` | 架构决策记录（含模板与两条记录：ADR 采用、规格草稿脚本） |
 | `.agents/skills/README.md` | AI skill 的契约与工具映射（模板不预置具体 skill） |
+| `logs/README.md` | 探索日志格式（目标 / 改动 / 结论）与归档规则 |
 | `LICENSE` | MIT 许可证正文（年份与项目名已由脚本填好） |
 | `THIRD-PARTY.md` | 第三方依赖许可证记录（每引入一个直接依赖须登记：许可证 / 用途 / 是否随分发） |
 | `.gitignore` / `.gitattributes` | 依赖忽略规则；强制库内 LF，防止脚本在 Windows 被检出为 CRLF |
-| `.github/workflows/build.yml` | CI 门禁骨架：快速门禁 + 发版守卫（测试步骤需按技术栈补全） |
-| `.github/pull_request_template.md` | PR 描述骨架：做了什么 / 关联 ROADMAP 行 / 检查项（含 CHANGELOG） |
+| `.github/workflows/build.yml` | CI 门禁骨架：快速门禁 + 发版守卫（安装依赖 step 在填实前是硬失败） |
+| `.github/pull_request_template.md` | PR 描述骨架：做了什么 / 关联 ROADMAP 行与模块阶段 / 检查项 |
 | `.githooks/pre-commit` | 提交前门禁，调 `scripts/check-fast.sh`（需 `git config core.hooksPath .githooks`） |
-| `scripts/check-fast.sh` | 结构类断言，本地钩子与 CI 共用同一份 |
+| `scripts/check-all.sh` | 门禁 + 测试 + Lint 一条命令跑完，与 CI 同源 |
+| `scripts/check-fast.sh` | 结构类断言（规格四节、日志三节、路由表、命令引用），本地钩子与 CI 共用 |
+| `scripts/check-ready.sh` | 就绪检查：待填项 / CI 三步 / README TODO / ROADMAP 占位 / 示例表 |
+| `scripts/spec-draft.sh` | 规格草稿生成：只搬运素材，状态固定 draft |
+| `scripts/log-archive.sh` | 合并已 baseline 模块的探索日志并删分文件 |
+| `scripts/context-budget.sh` | 算一次任务的最小读取集与行数 |
 | `src/` `tests/` | 空目录（占位文件不复制，目录保留） |
 
 > 模板**不往 `docs` 放任何东西**：`docs` 全归使用者文档，按需自建。工程协作文档一律在 `.agents/`。判据只有一条：**不读它 AI 会做错事吗？** 会 → `.agents/`；不会 → `docs`。这条分工同时写进了产物里的 `README.md` 与 `AGENTS.md`。
@@ -80,7 +91,7 @@ cd my-project
 
 按顺序做。第 1–7 步是「改文件」，第 8 步是「改外部设置」。每条写明 **改哪个文件 / 改什么 / 怎么算改对**。
 
-> **就绪门槛**：第 2 步的 §2/§8、第 5 步的 build.yml 未填实前，项目处于未就绪状态——AI 不得声称「已跑过测试 / 检查」（`template/AGENTS.md` §2 已有此护栏），验证结论一律标注「未验证」。
+> **就绪门槛**：第 2 步的 §2/§8、第 5 步的两行命令、第 6 步的 build.yml 未填实前，项目处于未就绪状态——AI 不得声称「已跑过测试 / 检查」（`template/AGENTS.md` §2 已有此护栏），验证结论一律标注「未验证」。
 
 > `.gitkeep` 占位文件只服务于模板仓库自身（让 Git 能跟踪空目录），`template-init.sh` **在复制阶段就跳过它们**，所以产物里**不含任何 `.gitkeep`**；而只含占位文件的空目录（`src/`、`tests/`）仍然保留，只是里面没有占位文件。`scripts/` 已有真实文件，不涉及占位。新项目里不用再手工清理占位文件。
 >
@@ -93,13 +104,15 @@ cd my-project
 | 1 | 代码骨架与依赖清单 | 用本项目技术栈的初始化方式落下骨架，再把项目名、版本、描述、许可证等元信息填成真实值 | 项目能构建 / 启动 |
 | 2 | `AGENTS.md` | §0 把「一句话说明本项目做什么」写实；**§2 五行命令全部填上**（安装依赖 / 运行 / 测试 / Lint / 格式化检查）；**§8 坐标表全部填上**（每行指向唯一事实源的位置） | §2 与 §8 表里不再有「（待填）」 |
 | 3 | `README.md` | 开头的简介、`## 功能` 列表，以及 3 处 `<!-- TODO -->`（安装 / 运行 / 测试命令） | 文件里不再有 `TODO` |
-| 4 | `ROADMAP.md` | 写首批功能；每条「验收标准」必须**能被命令或明确检查验证** | 每条你都能说出"怎么验证它完成了" |
-| 5 | `.github/workflows/build.yml` | 把占位 step 换成真实命令（文件里的 TODO 注释已列出要填哪几步） | 本地跑一遍同样的命令，全绿 |
-| 6 | `.agents/architecture.md` | §1 补目录分层；§3 补本项目技术栈的错误处理策略 | 与代码实际结构一致 |
-| 7 | `CONTRIBUTING.md` | 「本地检查」那一行填成本项目的真实命令 | 与 `AGENTS.md` §2 完全一致 |
-| 8 | GitHub 仓库设置（不是文件） | 启用 Actions → 收紧 Workflow permissions → 为默认分支（`main` 或 `master`）开分支保护 + required status checks | 见 [.agents/configuration.md](template/.agents/configuration.md) §4 |
+| 4 | `ROADMAP.md` | 写首批功能；每条「验收标准」必须**能被命令或明确检查验证**；「阶段」列按 `.agents/workflow.md` 填 | 每条你都能说出"怎么验证它完成了" |
+| 5 | `.agents/test-cmd` + `.agents/lint-cmd` | 各写一行真实命令（测试 / Lint 与格式检查）；文件里已有注释放着示例 | `./scripts/check-all.sh` 能跑通这两步 |
+| 6 | `.github/workflows/build.yml` | 把「安装依赖（未就绪）」step 换成真实命令（文件里的注释已列出要填哪几步） | 本地跑一遍同样的命令，全绿 |
+| 7 | `.agents/architecture.md` | §1 补目录分层；§3 补本项目技术栈的错误处理策略；§7 参考实现索引填第一行 | 与代码实际结构一致 |
+| 8 | `CONTRIBUTING.md` | 「本地检查」那一行填成本项目的真实命令 | 与 `AGENTS.md` §2 完全一致 |
+| 9 | `./scripts/check-ready.sh`（不是文件，是命令） | 逐项整改到全绿 | 命令退出码为 0 |
+| 10 | GitHub 仓库设置（不是文件） | 启用 Actions → 收紧 Workflow permissions → 为默认分支（`main` 或 `master`）开分支保护 + required status checks | 见 [.agents/configuration.md](template/.agents/configuration.md) §4.2 |
 
-第 8 步的坑：required status checks 的名字**必须等于 workflow 里的 job 名**。`build.yml` 的 job id 是 `test` 且未设 `name`，所以在列表里搜 `test`；一旦改了 job 名，这里要同步改。
+第 10 步的坑：required status checks 的名字**必须等于 workflow 里的 job 名**。`build.yml` 的 job id 是 `test` 且未设 `name`，所以在列表里搜 `test`；一旦改了 job 名，这里要同步改。
 
 **若仓库要公开（可选，不属于上面 8 步）**：GitHub 还推荐一组社区健康文件（行为准则、安全策略、求助渠道、issue 表单），新项目里**没带** —— 这是有意不预置：它们全都要项目级信息（举报渠道、求助渠道、issue 字段），预置只会得到一份写着 TODO 的存根，对私有仓库也没有意义。真要公开时，GitHub 在 **Insights → Community Standards** 会列出缺哪几项，每项都有 **Add** 按钮可直接套官方模板新建。详见 [.agents/configuration.md](template/.agents/configuration.md) §4。
 
@@ -139,9 +152,13 @@ git ls-files -s scripts/
 | 文件 / 位置 | 不许做的事 |
 |------------|-----------|
 | `AGENTS.md` §1 路由表、§3 工作流、§4 红线、§5 DoD、§7 安全、§8 坐标表、§9 同改矩阵 | 不得删条目、不得放宽（例如把"不得删除测试"删掉）。§0 与 §2 留给项目搭建者填；§8 坐标表保留表头结构、只填「待填」处。§1 路由表可以加行，但删行会让 `check-fast.sh` 失败 |
+| `.agents/workflow.md` 的状态定义 | 三态与判定依据是硬规则，不得删改；可在末尾追加项目自己的细化条款 |
 | `.agents/definition-of-done.md` | 不得为了让某个功能"达标"而放宽条件 —— 这正是模板定义的「伪完成」 |
 | `.agents/releasing.md` | 命名三要素（tag `vX.Y.Z` / Release title 跟 tag / CHANGELOG 不带 `v`）是硬规则，不得改；只能按项目实际情况**追加**预发布等约定 |
-| `.github/workflows/build.yml` | 要填真实命令，但不得删掉 `scripts/check-fast.sh` 调用与 `Release guard` job、不得改成 `|| true`、不得把失败降级成警告 |
+| `scripts/check-fast.sh` | 不得删断言、不得改成只警告。提示级检查（`⚠`）可以加，阻断级不能减 |
+| `scripts/check-ready.sh` | 不得删检查项；它只在配置阶段红，不影响日常提交 |
+| `.agents/spec-draft.conf` | 可以按技术栈改三个键，但不得删除任一个键（`check-fast.sh` 会红）；它是配置，不是决策记录 |
+| `.github/workflows/build.yml` | 要填真实命令，但不得删掉 `scripts/check-all.sh` 调用与 `Release guard` job、不得改成 `\|\| true`、不得把未就绪的硬失败改回空转警告 |
 | `.gitignore` | 可以追加语言相关规则，但不得删除密钥段（`.env`、`*.key`、`*.pem`） |
 
 确需调整流程类条文（例如 `CONTRIBUTING.md` 的分支策略）时，请在 PR 里写明理由，并同步 `AGENTS.md`，避免两份文档互相打架。
@@ -152,6 +169,8 @@ git ls-files -s scripts/
 |------|------|
 | `CHANGELOG.md` | 已发布版本的条目不再修改；新改动追加到 `Unreleased` |
 | `ROADMAP.md` 中已标 `done` 的行 | 状态可回溯，不删行、不改写已完成功能的验收标准；归档移动除外（`done` / `dropped` 累计约 20 条时把最旧的移入 `docs/archive/`，规则见 `ROADMAP.md` 头部） |
+| `.agents/specs/*.md` 中已 `baseline` 的结论 | 变更追加到「变更记录」，不改写既有目标与验收用例 |
+| `logs/archive/*.md` | 归档只写一次，不改写已合并的轮次结论（原始全文在 git 历史里） |
 | `THIRD-PARTY.md` | 第三方依赖许可证记录；已登记的依赖不得删除或篡改其许可证信息（移除依赖时保留该行并标注状态） |
 
 ### 四、不在你的项目里（别去找）
@@ -183,8 +202,8 @@ git ls-files -s scripts/
 修复权限位丢失：
 
 ```bash
-git update-index --chmod=+x scripts/template-init.sh scripts/check-fast.sh \
-  .githooks/pre-commit template/scripts/check-fast.sh template/.githooks/pre-commit
+git update-index --chmod=+x scripts/*.sh .githooks/pre-commit \
+  template/scripts/*.sh template/.githooks/pre-commit
 ```
 
 **通用文件技术栈中性自检**（`template/` 下的文件用于指导任何技术栈的新项目，不得出现具体语言 / 工具名；示例一律放 `example/`）：
@@ -205,6 +224,8 @@ grep -rn -i -e cargo -e pyproject -e pytest -e ruff -e "npm " -e "pip " \
 ```
 
 > 扫描范围**只限 `template/`**。仓库根的 `AGENTS.md` §2 会列出本仓库 CI 的真实命令（`shellcheck` / `pytest` / `cargo` 等），那是正当的，不该被中性规则约束。
+>
+> **例外：`.agents/spec-draft.conf`**。它按设计内置多语言路径与正则候选，供换技术栈时改一行覆盖 —— 它不指定项目用哪种语言，只在没有配置前给一个可用的默认值。因此中性自检扫的是「文档与配置项的表述」，不含这份探测配置。
 
 **改完模板后的自检**（在生成产物上检查；模板自身的 `template/` 含占位符，直接 grep 仓库会误报）：
 
@@ -231,16 +252,28 @@ done
 for f in README.md AGENTS.md ROADMAP.md CONTRIBUTING.md CHANGELOG.md LICENSE \
          THIRD-PARTY.md \
          .gitignore .gitattributes .github/workflows/build.yml \
-         .githooks/pre-commit scripts/check-fast.sh \
+         .githooks/pre-commit scripts/check-all.sh scripts/check-fast.sh \
+         scripts/check-ready.sh scripts/spec-draft.sh scripts/log-archive.sh \
+         scripts/context-budget.sh \
+         logs/README.md \
+         .agents/workflow.md .agents/spec-template.md .agents/spec-draft.conf \
+         .agents/specs/README.md .agents/test-cmd .agents/lint-cmd \
          .agents/architecture.md .agents/configuration.md .agents/definition-of-done.md \
-         .agents/releasing.md .agents/extension-points.md .agents/skills/README.md; do
+         .agents/releasing.md .agents/extension-points.md .agents/skills/README.md \
+         .agents/adr/0002-spec-draft-script.md; do
   [ -f "$T/newproj/$f" ] || { echo "缺少：$f"; exit 1; }
 done
 
 # 产物自身的门禁必须能跑（顺带验证可执行位）
-( cd "$T/newproj" && ./scripts/check-fast.sh )
+( cd "$T/newproj" && ./scripts/check-all.sh )
+
+# 负向断言：骨架未填实前，就绪检查必须红。永远绿的检查等于没有检查
+if ( cd "$T/newproj" && ./scripts/check-ready.sh >/dev/null 2>&1 ); then
+  echo "新产物竟然通过了就绪检查：检查退化为永远通过"; exit 1
+fi
 
 diff .gitattributes template/.gitattributes || echo "警告：两份 .gitattributes 不一致"
 
-# CI 会执行：./scripts/check-fast.sh + shellcheck + 上面这套断言 + 两个 example 的 lint/test
+# CI 会执行 ./scripts/check-all.sh：工具层门禁 + 产物结构断言 + 死链 + 共存示例 + shellcheck
+# 具体在 scripts/check-fast.sh、scripts/check-product.sh、scripts/check-example.sh 里，CI 只调用不内联
 ```

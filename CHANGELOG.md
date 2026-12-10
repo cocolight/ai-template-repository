@@ -14,6 +14,20 @@
 
 ### 新增
 
+-
+
+### 变更
+
+-
+
+### 修复
+
+-
+
+## [0.6.0] - 2026-12-10
+
+### 新增
+
 - `template-init.sh --branch <名称>`：新项目默认分支名可指定，`main`（默认）与 `master` 都支持，非法分支名直接拒绝
 - `template/ROADMAP.md` 增加「模块」列：写改动的落点，多任务并行时按它切分工作面
 - `template/.agents/releasing.md` 增加升位判据表：按 `CHANGELOG` 分类判定 patch / minor / major
@@ -25,6 +39,32 @@
 - 模板文档统一按「默认分支（`main` 或 `master`）」表述：两份 `AGENTS.md`、`CONTRIBUTING.md`、`README.md`、`configuration.md`、`releasing.md`
 - `template/AGENTS.md`：§0 增加术语与旧称槽位，§7 改为「能力 → 唯一入口」表，§6 补聚合文件由主线串行预填
 - `ci.yml` smoke test 断言 `--branch master` 生效，并断言非法分支名被拒绝
+- `template/.agents/workflow.md`：模块三阶段（vibe / draft / baseline）的判定依据、停止条件与回退路径
+- `template/.agents/spec-template.md` 与 `.agents/specs/README.md`：规格四节契约与人工维护的模块清单
+- `logs/README.md` 与 `template/scripts/log-archive.sh`：探索日志三节格式，升 baseline 时合并归档收口
+- `template/scripts/spec-draft.sh` 与 `.agents/spec-draft.conf`：规格草稿只搬运素材，探测规则走配置（理由：硬编码会把模板绑死在某一种语言上）
+- `template/scripts/check-all.sh` 与 `.agents/test-cmd`、`.agents/lint-cmd`：一条命令跑完门禁 / 测试 / Lint，有测试无命令判失败
+- `template/scripts/check-ready.sh`：就绪检查与结构门禁分工，骨架未填实时必然红
+- `template/scripts/context-budget.sh`：算一次任务的最小读取集与行数，标注别读哪些
+- `template/.agents/adr/0002-spec-draft-script.md`：草稿脚本只搬运不判断的取舍
+- 工具层 `scripts/check-product.sh`、`scripts/check-example.sh`、`scripts/check-all.sh`：产物结构、死链与共存示例验证
+- `example/coexist/overlay` 与 `example/walkthrough.md`：同一仓库内 vibe 与 baseline 共存的可运行示例与讲解
+- `template/AGENTS.md` §1 增「读取预算」、`architecture.md` 增「参考实现索引」，`.agents/*.md` 体积提示阈值 200 → 250
+
+### 变更
+
+- `template/AGENTS.md`：§3 先判模块状态、§4 增「不得绕过规格」、§5 DoD 与 §8 坐标表补规格维度、§9 矩阵补升基线 / 用例 / 归档
+- `template/scripts/check-fast.sh`：新增规格四节、状态枚举、baseline 用例、日志三节、探测配置断言，并输出不阻断的提示级检查
+- `template/.github/workflows/build.yml`：安装依赖 step 由警告改为硬失败，门禁改调 `scripts/check-all.sh`（理由：绿的必是测过的）
+- `template/.agents/configuration.md`：新增 §4.1 脚本分工与提示级检查说明，CI 段顺延为 §4.2 / §4.3
+- `template/.agents/definition-of-done.md`：增加「按模块状态的差异」，伪完成补两条
+- `template/ROADMAP.md` 加「阶段」列；`template/.agents/releasing.md` 发版步骤补规格基线同步
+- 根 `ci.yml`：template job 只调用 `scripts/check-all.sh`，内联的 smoke 与死链断言搬进脚本（理由：只写在 CI 里的断言本地复现不了）
+- 删除 `template/scripts/.gitkeep`：该目录已有真实脚本
+
+### 修复
+
+- `template/scripts/check-ready.sh` 的示例行判定改为前缀匹配，`THIRD-PARTY.md` 的「（示例）libfoo」不再被当成已登记
 
 ## [0.5.0] - 2026-11-01
 

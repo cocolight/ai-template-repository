@@ -1,0 +1,186 @@
+#!/bin/sh
+# check-example.sh — 用「共存示例」验证脚手架本身
+#
+# 流程：按模板生成一个临时产物 → 叠加 example/coexist/overlay 的增量文件
+#       → 真跑产物门禁与测试 → 验规格草稿、日志归档、提示级检查、上下文预算。
+#
+# 为什么叠加而不是维护完整副本：完整副本会随 template/ 演进而漂移，
+# 且把骨架重复一遍就等于有两份真相。这里只存「这个示例相对产物多出来的东西」。
+set -eu
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+cd "$ROOT"
+
+OVL="example/coexist/overlay"
+[ -d "$OVL" ] || { echo "错误：找不到示例目录 $OVL" >&2; exit 5; }
+
+T=$(mktemp -d)
+trap 'rm -rf "$T" >/dev/null 2>&1 || true' 0
+
+fail=0
+bad() { printf '  ✗ %s\n' "$1"; fail=1; }
+ok() { printf '  ✓ %s\n' "$1"; }
+
+printf '共存示例（example/coexist）\n'
+
+./scripts/template-init.sh "$T/coexist" >/dev/null
+cp -a "$OVL"/. "$T/coexist/"
+cd "$T/coexist"
+
+# 叠加进来的文件不在产物首次提交里，先落一个基线提交，
+# 后面的提示级检查才有 diff 可比（git diff 看不到未跟踪文件）。
+git add -A >/dev/null 2>&1 || true
+git -c user.email=t@example.com -c user.name=t commit -q -m "example: baseline" >/dev/null 2>&1 || true
+
+# 1. 结构门禁在示例上必须也过（否则示例就是错的示范）
+if ./scripts/check-fast.sh >/dev/null 2>&1; then
+  ok "产物结构门禁通过"
+else
+  ./scripts/check-fast.sh >&2 || true
+  bad "产物结构门禁未通过（输出见上）"
+fi
+
+# 2. baseline 模块的测试必须真跑通，不能只写不跑
+if command -v python3 >/dev/null 2>&1; then
+  if python3 -m unittest discover -s tests >/dev/null 2>&1; then
+    n=$(python3 -m unittest discover -s tests -v 2>&1 | grep -c 'test_' || true)
+    ok "baseline 模块测试通过（$n 个断言行）"
+  else
+    python3 -m unittest discover -s tests >&2 || true
+    bad "baseline 模块测试未通过"
+  fi
+else
+  bad "缺少 python3，无法验证 baseline 模块测试"
+fi
+
+# 3. 两个模块状态共存：一个有规格且标 baseline，一个无规格只有日志
+grep -q '^- 模块状态：baseline' .agents/specs/summary.md 2>/dev/null \
+  && ok "summary 处于 baseline（有规格）" \
+  || bad "summary 未标 baseline"
+[ ! -e .agents/specs/parser.md ] \
+  && ok "parser 无规格文件（处于 vibe）" \
+  || bad "parser 不应有规格文件（它就是 vibe 状态的示范）"
+[ -f logs/2026-12-10-parser-01.md ] \
+  && ok "parser 有探索日志" \
+  || bad "parser 缺探索日志（vibe 阶段的唯一痕迹）"
+
+# 4. 草稿脚本：对 vibe 模块生成草稿，草稿必须结构合规、状态必须是 draft
+if ./scripts/spec-draft.sh parser >/dev/null 2>&1; then
+  ok "spec-draft 为 parser 生成草稿（按 conf 的 path_candidates 找到 src/parser.py）"
+else
+  bad "spec-draft 生成失败"
+fi
+grep -q '^- 模块状态：draft' .agents/specs/parser.md 2>/dev/null \
+  && ok "草稿状态为 draft（脚本不得生成 baseline）" \
+  || bad "草稿状态不是 draft"
+if ./scripts/check-fast.sh >/dev/null 2>&1; then
+  ok "草稿结构合规（门禁在草稿存在时仍通过）"
+else
+  ./scripts/check-fast.sh >&2 || true
+  bad "草稿未通过结构门禁"
+fi
+
+# 5. 已有规格不得被脚本覆盖（保护已被人工确认的 baseline）
+if ./scripts/spec-draft.sh summary >/dev/null 2>&1; then
+  bad "脚本覆盖了已有规格：baseline 必须受保护"
+else
+  ok "拒绝覆盖已有规格（baseline 受保护）"
+fi
+
+# 6. 探测规则来自配置：改 symbol_re 会影响抽取结果，而不是写死在脚本里
+cp .agents/spec-draft.conf "$T/conf.bak"
+sed 's/^symbol_re=.*/symbol_re=^ZZZ_NEVER_MATCH/' "$T/conf.bak" > .agents/spec-draft.conf
+rm -f .agents/specs/parser.md
+./scripts/spec-draft.sh parser >/dev/null 2>&1 || true
+if grep -q '未抽取到函数 / 类定义' .agents/specs/parser.md 2>/dev/null; then
+  ok "spec-draft.conf 的 symbol_re 生效（改配置即改抽取，无需改脚本）"
+else
+  bad "spec-draft.conf 未生效：改 symbol_re 后抽取结果没变"
+fi
+cp "$T/conf.bak" .agents/spec-draft.conf
+rm -f .agents/specs/parser.md
+./scripts/spec-draft.sh parser >/dev/null 2>&1 || true
+
+# 7. 提示级检查必须真的响 —— 永远沉默的检查等于没有检查。同时确认它不阻断。
+printf '\n# 只改实现，不动规格\n' >> src/summary.py
+rc=0
+out=$(./scripts/check-fast.sh 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '未同期改动'; then
+  ok "提示级：改实现未改规格会提醒，且退出码 0"
+else
+  bad "提示级检查未按预期工作（退出码 $rc）"
+fi
+
+printf '\n- 一句话职责：（待人工确认）\n' >> .agents/specs/summary.md
+rc=0
+out=$(./scripts/check-fast.sh 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '仍残留'; then
+  ok "提示级：baseline 残留「待人工确认」会提醒"
+else
+  bad "baseline 残留检查未生效"
+fi
+
+out=$(./scripts/check-fast.sh --no-hints 2>&1 || true)
+if printf '%s' "$out" | grep -q '⚠'; then
+  bad "--no-hints 未关闭提示级检查"
+else
+  ok "--no-hints 可关闭提示级"
+fi
+
+# 8. 日志归档：baseline 可归档、未建档拒绝、归档后不再提示
+printf '## 目标\n\n试一下\n\n## 改动\n\n取巧：列序写死\n\n## 结论\n\n成立\n' > logs/2026-12-10-summary-01.md
+out=$(./scripts/check-fast.sh 2>&1 || true)
+if printf '%s' "$out" | grep -q '未归档日志'; then
+  ok "提示级：baseline 有未归档日志会提醒"
+else
+  bad "未归档提醒未触发"
+fi
+
+./scripts/log-archive.sh summary >/dev/null 2>&1 \
+  && ok "log-archive 归档 baseline 模块" \
+  || bad "log-archive 归档失败"
+if [ -f logs/archive/summary.md ] && [ ! -f logs/2026-12-10-summary-01.md ]; then
+  ok "归档文件已生成、原始分文件已删除"
+else
+  bad "归档结果不符（归档文件或原文件状态不对）"
+fi
+if ./scripts/log-archive.sh parser >/dev/null 2>&1; then
+  bad "log-archive 不应归档未建档 / 非 baseline 模块"
+else
+  ok "log-archive 拒绝未建档 / 非 baseline 模块"
+fi
+
+# 9. 上下文预算：能算出最小读取集，超预算时给出提示
+if ./scripts/context-budget.sh summary 2>/dev/null | grep -q '必读合计'; then
+  ok "context-budget 能算出最小读取集"
+else
+  bad "context-budget 输出异常"
+fi
+if ./scripts/context-budget.sh summary 1 >/dev/null 2>&1; then
+  bad "context-budget 超预算时仍返回 0（提示失效）"
+else
+  ok "context-budget 超预算时以非零退出码提示"
+fi
+
+# 10. 单篇文档超预算会提示（文档变胖稀释注意力）
+{
+  printf '# 规格：big\n\n- 模块状态：draft\n\n## 目标\n\nx\n\n## 非目标\n\nx\n\n'
+  printf '## 验收用例\n\n| 编号 | 条件 | 期望 | 对应测试 |\n|---|---|---|---|\n| AC-1 | x | y | |\n\n'
+  printf '## 变更记录\n\n| 日期 | 变更 | 原因 |\n|---|---|---|\n| 2026-12-10 | x | y |\n\n'
+  i=0
+  while [ "$i" -lt 120 ]; do printf -- '- 填充行 %s\n' "$i"; i=$((i + 1)); done
+} > .agents/specs/big.md
+out=$(./scripts/check-fast.sh 2>&1 || true)
+if printf '%s' "$out" | grep -q '上限 120'; then
+  ok "提示级：规格超长会提醒"
+else
+  bad "超长文档提示未触发"
+fi
+rm -f .agents/specs/big.md
+
+printf '\n'
+if [ "$fail" -ne 0 ]; then
+  printf '共存示例验证未通过。\n' >&2
+  exit 1
+fi
+printf '共存示例验证通过：同一仓库内 vibe 与 baseline 共存，门禁、测试与三个辅助脚本（spec-draft / log-archive / context-budget）均真实执行。\n'

@@ -42,24 +42,24 @@
 提交前跑这两组，完整清单见 [TEMPLATE.md](TEMPLATE.md)「改完模板后的自检」：
 
 ```bash
-# 1) 结构类断言：与 CI 同一份（AGENTS.md 行数、CHANGELOG 条目、
-#    payload 清单双向一致、索引模式、.agents 路由表覆盖、能力同步）
-./scripts/check-fast.sh
+# 1) 全量验证：与 CI 同一条命令（工具层门禁 → 产物结构 → 死链 → 共存示例 → shellcheck）
+./scripts/check-all.sh
 
-# 2) 脚本语法与产物核对
+# 2) 脚本语法与人工核对（check-all 已覆盖的部分不必重复跑）
 sh -n scripts/template-init.sh
 shellcheck scripts/*.sh
 T=$(mktemp -d) && ./scripts/template-init.sh "$T/proj"
 find "$T/proj" -maxdepth 1 -mindepth 1 -not -name '.git' | sort
 ```
 
-克隆后安装一次钩子，让 `git commit` 自动跑第一组（`--no-verify` 能绕过，不要用）：
+克隆后安装一次钩子，让 `git commit` 自动跑结构门禁（`--no-verify` 能绕过，不要用）：
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-期望：产物里**没有** `template/`、`TEMPLATE.md`、`example/`、`scripts/template-init.sh`、`.github/workflows/ci.yml`，但**有** `README.md`、`AGENTS.md`、`LICENSE`、`.github/workflows/build.yml`，且无 `.gitkeep`、保留 `src/` `tests/` `scripts/` 三个目录。
+期望：产物里**没有** `template/`、`TEMPLATE.md`、`example/`、`scripts/template-init.sh`、`.github/workflows/ci.yml`，但**有** `README.md`、`AGENTS.md`、`LICENSE`、`.github/workflows/build.yml`、`scripts/check-all.sh`、`logs/README.md`、`.agents/workflow.md`，且无 `.gitkeep`、保留 `src/` `tests/` 两个空目录。
+产物在初始状态下 `./scripts/check-ready.sh` **必须红**（骨架未填实）；它转绿才说明可以开始开发。
 
 CI 对 `example/` 的 lint/test 按改动范围触发：PR 只跑改动涉及的示例（改 `ci.yml` 本身则两个都跑），push 到默认分支（`main` / `master`）全量。
 

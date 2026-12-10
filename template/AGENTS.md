@@ -19,6 +19,10 @@
 
 | 你要做什么 | 先读 |
 |---|---|
+| 判断模块处在 vibe / draft / baseline 哪个阶段 | `.agents/workflow.md` |
+| 把一个跑通的模块提炼成规格 | `.agents/workflow.md`、`.agents/spec-template.md` |
+| 查某模块的规格与状态 | `.agents/specs/README.md` |
+| 记录一轮探索 | `logs/README.md` |
 | 判断「算不算做完」 | `.agents/definition-of-done.md` |
 | 改代码前确认分层、依赖方向、腐化信号 | `.agents/architecture.md` |
 | 配置仓库 / CI / 分支保护 / 依赖安全 | `.agents/configuration.md` |
@@ -30,6 +34,8 @@
 | 安装、运行、给使用者的说明 | `README.md`、`docs` 目录 |
 
 > 事实以源码为准：用 `read` 看结构、`grep` 查事实，文档只给坐标。
+>
+> **读取预算**：一次任务读进来的文档控制在 400 行内。不确定读哪些时跑 `./scripts/context-budget.sh <module>`，它把路由表算成行数。
 >
 > `.agents/` 是点目录，`grep` 默认搜不到它，所以上表是它唯一可靠的入口。
 
@@ -43,15 +49,22 @@
 |------|------|
 | 安装依赖 | （待填） |
 | 运行 | （待填） |
-| 测试 | （待填） |
-| Lint | （待填） |
+| 测试 | （待填，并写入 `.agents/test-cmd` 一行，让 check-all 也能跑） |
+| Lint | （待填，并写入 `.agents/lint-cmd` 一行） |
 | 格式化检查 | （待填） |
+| 一条命令跑完全部检查（本地与 CI 同源，无需填写） | `./scripts/check-all.sh` |
 | 快速门禁（提交前与 CI 同跑，无需填写） | `./scripts/check-fast.sh` |
+| 就绪检查（骨架填实后跑一次，无需填写） | `./scripts/check-ready.sh` |
+| 生成规格草稿（只搬运素材，需人工填实，无需填写） | `./scripts/spec-draft.sh <module>` |
+| 归档已 baseline 模块的日志（无需填写） | `./scripts/log-archive.sh <module>` |
+| 算这次任务该读多少文档（无需填写） | `./scripts/context-budget.sh <module>` |
 
 ## 3. 工作流
 
 - 默认分支（`main` 或 `master`，以仓库实际设置为准）是保护分支，禁止直接推送。
 - 一个功能 = 一个 `feature/<名称>` 分支 = 一个 PR。
+- **先判模块状态再动手**：`vibe` 模块直接改代码；`baseline` 模块必须先改 `.agents/specs/` 里的规格与验收用例，再改代码。
+- `vibe` 阶段每轮有结论的迭代在 `logs/` 记一条（格式见 `logs/README.md`）；不记日志的探索不算完成。
 - 新功能开发前，先在 `ROADMAP.md` 加一行（状态 `planned`、写清改动模块与验收标准），确认后才转 `in-progress` 开干；小改动 / bugfix 无需走计划。
 - 提交：Conventional Commits，type 用英文前缀（`feat`/`fix`/`docs`/`test`/`chore`/`refactor`/`ci`）；描述可用中文；标题总长 ≤ 72 字符。
 - 每完成一项，更新 `ROADMAP.md` 对应行状态，并在 `CHANGELOG.md` 的 `[Unreleased]` 对应分类补一条。
@@ -63,7 +76,7 @@
 - **前置**：CI 全绿；`ROADMAP.md` 无 `in-progress` 行；`CHANGELOG.md` 的 `[Unreleased]` 已写全。
 - **命名**（三处必须一致）：tag 用 `vX.Y.Z`（带 `v`）；Release title 与 tag 完全相同；`CHANGELOG.md` 版本节写 `[X.Y.Z] - 日期`（**不带** `v`）。
 - **顺序**：先改版本号事实源（§8 坐标表指向的那一处）与 `CHANGELOG.md` → 提 PR 合入默认分支 → **在默认分支上**打 tag → 建 Release。
-- 未经明确要求，不得 `git tag` / 推送 tag / 建 Release —— 见 §4 红线第 3 条。
+- 未经明确要求，不得 `git tag` / 推送 tag / 建 Release —— 见 §4 红线第 4 条。
 
 ## 4. 红线（违反即回滚）
 
@@ -72,34 +85,38 @@
 **阻断级（不可触碰）**
 
 1. 不得删除 / 跳过 / 弱化测试（含 `skip`、`xfail`、`#[ignore]`、改断言），不得伪造「测试已通过」。
-2. 大改动先确认：单次改动 > 5 个文件 或 > 200 行，先给方案，等确认再动手。
-3. 不得擅自 `git commit` / `push` / `push --tags` / `tag` / `rebase` / `reset` / `--force`、创建 Release、切分支或改远程；仅在明确要求时执行。**发版尤其如此**：tag 与 Release 面向使用者、发布后撤不干净，规则见 §3「发版」。
-4. 不得为了让检查「变绿」而修改 CI、hook、lint 配置或测试门禁。
-5. 不得修改 `.agents/adr/` 中「已接受」的记录；变更须新增 ADR。
-6. 绝不提交密钥 / token / 私钥 / `.env`（用环境变量或仓库外文件）。
+2. **不得绕过规格**：`baseline` 模块的行为改动，必须先有规格与验收用例的变更。
+3. 大改动先确认：单次改动 > 5 个文件 或 > 200 行，先给方案，等确认再动手。
+4. 不得擅自 `git commit` / `push` / `push --tags` / `tag` / `rebase` / `reset` / `--force`、创建 Release、切分支或改远程；仅在明确要求时执行。**发版尤其如此**：tag 与 Release 面向使用者、发布后撤不干净，规则见 §3「发版」。
+5. 不得为了让检查「变绿」而修改 CI、hook、lint 配置或测试门禁。
+6. 不得修改 `.agents/adr/` 中「已接受」的记录；变更须新增 ADR。
+7. 绝不提交密钥 / token / 私钥 / `.env`（用环境变量或仓库外文件）。
 
 **提醒级（须写明理由）**
 
-7. 含糊需求先提问；同一问题连续 2 次修复失败，停下说明现状并求助。
-8. 只改与任务相关的文件，不做无关重构、不顺手改格式。
-9. 交付物只写项目相关内容：PR 描述、CHANGELOG、文档、代码注释等面向读者的内容，不得夹带与本项目无关的本地环境 / 工具链 / 沙箱 / 认证等 Agent 运行问题，以及 AI 的执行过程。验证上的妥协若需说明，只在对话或内部日志中讲，不进交付物。
-10. 文档写给人看。每节先给结论，句子短，用具体名词。不写元话语，不写「值得注意的是」「众所周知」
+8. 含糊需求先提问；同一问题连续 2 次修复失败，停下说明现状并求助。
+9. 只改与任务相关的文件，不做无关重构、不顺手改格式。
+10. 交付物只写项目相关内容：PR 描述、CHANGELOG、文档、代码注释等面向读者的内容，不得夹带与本项目无关的本地环境 / 工具链 / 沙箱 / 认证等 Agent 运行问题，以及 AI 的执行过程。验证上的妥协若需说明，只在对话或内部日志中讲，不进交付物。
+11. 文档写给人看。每节先给结论，句子短，用具体名词。不写元话语，不写「值得注意的是」「众所周知」
     这类填充语。负面清单，命中即改：破折号插入语成墙；①②③④ 编号癖和多事项巨型长条目；辩护式长括号；
     无对应提交的「原先/之前」虚构历史；拟人化修辞对比；营销式分区标题；面向 AI 的过程说明与验证过程叙事。
-11. 常驻上下文文档控体积：`AGENTS.md` 不超过 200 行（CI 行数断言）。超限先拆：
+12. 常驻上下文文档控体积：`AGENTS.md` 不超过 200 行（CI 行数断言）。超限先拆：
     详细内容下沉 `.agents/` 详细版（同 `releasing.md` 之于 §3），本文件只留入口指针与红线。
-12. 决策即时沉淀：重要取舍 / 非显而易见的决定，落仓库即生效，不依赖会话记忆——
+13. 决策即时沉淀：重要取舍 / 非显而易见的决定，落仓库即生效，不依赖会话记忆——
     小决策随改动记 `CHANGELOG.md` 条目「（理由：一句话）」，需留痕的架构决策新增一条 ADR（§9）。
     对话会消失，仓库才是记忆。
+14. 上下文是预算，不是仓库：不整目录读 `.agents/`、不 `cat` 全部 `logs/`、不为改一行代码读完全部 ADR。
+15. 加新模块前先查 `.agents/architecture.md` 的「参考实现索引」；同能力域已有参考实现就照它的骨架写。
 
 ## 5. 完成定义（DoD）
 
 详见 `.agents/definition-of-done.md`。任一功能完成须同时满足：
 
 - [ ] `ROADMAP.md` 该行「验收标准」全部满足
+- [ ] 模块状态与规格一致：`baseline` 模块的每条验收用例都有对应测试且通过
 - [ ] 新增 / 更新对应测试符合测试质量基线（断言行为而非实现、测试名说清场景、拒绝空转断言），全量测试通过
 - [ ] Lint 与格式化检查通过
-- [ ] 相关文档（README / AGENTS / architecture / ADR / CHANGELOG）同步更新
+- [ ] 相关文档（README / AGENTS / architecture / ADR / CHANGELOG / 规格）同步更新
 - [ ] `CHANGELOG.md` 的 `[Unreleased]` 已记录本次改动
 - [ ] `ROADMAP.md` 状态更新为 `done`
 
@@ -129,6 +146,8 @@
 
 | 契约 / 事实 | 唯一事实源在哪 |
 |---|---|
+| 模块行为契约（应然） | `.agents/specs/<module>.md` |
+| 模块实际行为（实然） | 源码与测试 |
 | 配置项 / 设置键 | （待填） |
 | 外部接口契约 | （待填） |
 | 数据结构与存储 | （待填） |
@@ -143,6 +162,9 @@
 | 改了什么 | 同回合必须过一遍 |
 |---|---|
 | `.agents/` 下新增 / 改名 / 删除 `.md` | §1 路由表（漏了 `scripts/check-fast.sh` 会拦） |
+| 模块升 `baseline` / 回退 | `.agents/specs/README.md` 模块清单；`ROADMAP.md` 的「阶段」列；§8 坐标表 |
+| 验收用例增删改 | 规格的「验收用例」表 + 对应测试 |
+| 日志归档（`log-archive.sh`） | 规格的「变更记录」+ `logs/archive/<module>.md` |
 | 架构 / 分层 / 不变式 | `.agents/architecture.md`；需要留痕的追加 `.agents/adr/` |
 | 配置项 / 设置键 / 命令行参数 | `.agents/configuration.md` + §8 坐标表对应行 |
 | 命令或门禁 | §2 常用命令 → `CONTRIBUTING.md` → `scripts/check-fast.sh` → `.github/workflows/build.yml`，四处必须一致 |

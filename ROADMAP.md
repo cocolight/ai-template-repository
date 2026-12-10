@@ -24,6 +24,9 @@
 | 10 | 提交前门禁与发版守卫 | done | `scripts/check-fast.sh` 在本地钩子与 CI 共用同一份，断言不复制进 `ci.yml`；`build.yml` 的 `Release guard` 在 tag 推送时校验版本节与 ROADMAP 状态 |
 | 11 | payload 清单独立为 `payload.txt` | done | 门禁与 `ci.yml` 都读同一份清单，`CHECKLIST` 不再硬编码在 workflow 里 |
 | 12 | 工具层文档对 payload 的路径引用纳入门禁 | done | 根 `scripts/check-fast.sh` 判定：反引号内 `template/<路径>` 必须存在；CHANGELOG 全篇与 ROADMAP 的 `done` / `dropped` 行豁免（历史记录不改写）。注入旧路径实测返回 `exit=1` |
+| 13 | 吸收「vibe → spec」三阶段流程（workflow / 规格模板 / 探索日志） | done | `template/.agents/workflow.md` 在 `AGENTS.md` §1 路由表内；`scripts/check-example.sh` 断言 vibe 与 baseline 在同一产物内共存；`payload.txt` 双向一致 |
+| 14 | 门禁分层：check-all / check-ready / 提示级检查 | done | 产物初始状态通过 `check-all.sh`、`check-ready.sh` 必红（由 `check-product.sh` 判定）；`--no-hints` 能关闭提示级 |
+| 15 | 断言从 CI 搬进脚本，本地可复现 | done | 根 `ci.yml` 的 template job 只调用 `scripts/check-all.sh`，不再内联 smoke 与死链断言；`scripts/check-*.sh` 覆盖全部断言 |
 
 ## 已知取舍
 
@@ -36,4 +39,6 @@
 | `example/` 与 `template/` 的内容同步靠人工 | 二者要展示「填空前后」的差异，不适合自动生成 |
 | `template/` → 根仓库的能力同步靠人工 | 两份 `AGENTS.md` 受众不同，同一能力需按各自视角表述，不适合逐字复制。机器只能兜住最低一层：`ci.yml` 的 changelog 门禁要求改 `template/` 必须记根 `CHANGELOG.md`；「是否已同步规则」由根 `AGENTS.md` §8 同改矩阵约束 |
 | 不做并发协作的实机制（写锁 / 责任分配自动化） | 「一分支一写入者 + 动手前 fetch + 冲突即停」的约定已覆盖单人加 AI 的主流场景；真做锁机制需要 bot 或状态文件这类基础设施，复杂度与收益不匹配。代价：多执行者高度并行写同一文件时仍靠人工协调 |
+| 规格草稿的探测规则做成配置文件（`template/.agents/spec-draft.conf`） | 「通用文件不绑技术栈」与「草稿要能自动搬运」直接冲突。配置化让默认值覆盖多语言，换技术栈改一行；代价是多一个必须随 payload 维护的文件，缺键由 `check-fast.sh` 拦 |
+| 提示级文档体积阈值 250 行（`.agents/*.md`） | 200 行是按 `AGENTS.md` 常驻上下文定的；`.agents/` 是按需读取的查阅文档，`configuration.md` 211 行未超出注意力预算。代价：提示触发得更晚 |
 | 不做性能基线与性能门禁 | 性能指标因项目而异（延迟 / 吞吐 / 内存，阈值各不相同），模板预置阈值没有普适意义；各项目应在 `ROADMAP.md` 验收标准里按需自定可判定的性能条件。代价：性能回退无机械兜底，靠验收标准与人工发现 |

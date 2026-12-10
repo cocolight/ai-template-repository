@@ -3,6 +3,21 @@
 > 回答「加一种新东西要动哪些地方、按什么顺序」。事实以源码为准，本表只给步骤与同步面。
 > 走完任一条，同回合过 `AGENTS.md` §9 的同改矩阵。
 
+## 把一个模块从 vibe 转成规格
+
+1. 确认已到该停的时候（判据见 `workflow.md` §3），没到就继续 vibe，别硬写。
+2. 生成草稿：`./scripts/spec-draft.sh <module>`。它按 `.agents/spec-draft.conf` 找代码位置、抽定义行、认测试声明。
+3. 人工填实「目标 / 非目标 / 契约 / 边界 / 验收用例」，删掉脚本搬进来但已推翻的内容。
+4. 在 `.agents/specs/README.md` 的模块清单加一行（脚本不代改）。
+5. 每条验收用例都能指到具体测试后，把状态改成 `baseline`，同回合跑 `./scripts/log-archive.sh <module>`。
+6. 过 `AGENTS.md` §9 同改矩阵的「模块升 baseline」行。
+
+## 换技术栈时改哪里
+
+- 探测规则（找模块路径、抽符号、认测试）：只改 `.agents/spec-draft.conf`，不改脚本。
+- 测试与 Lint 命令：只改 `.agents/test-cmd`、`.agents/lint-cmd` 各一行。
+- 分层与依赖方向的机器检查：在 `.github/workflows/build.yml` 的 `test` job 里加一步，不要写进 `check-fast.sh`（那是技术栈无关的结构门禁）。
+
 ## 加一条 AI 规则 / 红线
 
 1. 先定级：违反即回滚（阻断级）还是默认做法（提醒级）——见 `AGENTS.md` §4。

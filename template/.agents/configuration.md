@@ -26,7 +26,7 @@ git branch -m master main
 git push -u origin main
 ```
 
-推送后在 GitHub 的 Settings → General → Default branch 把默认分支切过去，再按 §4 配分支保护。
+推送后在 GitHub 的 Settings → General → Default branch 把默认分支切过去，再按 §4.2 配分支保护。
 
 ### 提交署名（仓库级）
 
@@ -70,9 +70,11 @@ git update-index --chmod=+x scripts/x.sh       # 修复
 | `src/` | 源码 |
 | `tests/` | 测试 |
 | `docs` | **只放使用者文档**：安装、使用、API 参考、教程。工程文档不进这里 |
-| `.agents/` | 工程协作文档：架构 / 配置 / 完成定义 / 发版 / ADR / 扩展点，AI 与人共读 |
+| `.agents/` | 工程协作文档：流程 / 规格 / 架构 / 配置 / 完成定义 / 发版 / ADR / 扩展点，AI 与人共读 |
+| `.agents/specs/` | 模块规格（应然契约），状态写在文件头部；没有文件的模块即 `vibe` |
 | `.agents/skills/` | 可复用的 AI skill，按需自建（契约见 `skills/README.md`） |
-| `scripts/` | 辅助脚本，含 `check-fast.sh` 快速门禁 |
+| `logs/` | 探索日志（`vibe` 阶段逐轮记录）；`logs/archive/` 放归档，由脚本创建 |
+| `scripts/` | 辅助脚本：check-all / check-fast / check-ready / spec-draft / log-archive / context-budget |
 | `.githooks/` | 本地 git 钩子，clone 后需执行一次 `git config core.hooksPath .githooks` |
 | `.github/workflows/` | CI 工作流 |
 
@@ -80,9 +82,42 @@ git update-index --chmod=+x scripts/x.sh       # 修复
 
 详见 `architecture.md`；完成标准见 `definition-of-done.md`；"要加 X 改哪里"见 `extension-points.md`。
 
-## 4. CI（GitHub Actions）
+## 4. 检查与 CI
 
-模板生成的项目只带一个工作流：`.github/workflows/build.yml`，其 `test` job 目前是占位（只打印一条警告）。**第一步是把它改成真实命令**，否则 CI 等于没有。
+### 4.1 本地门禁（脚本分工）
+
+六个脚本职责不同，不要混用：
+
+| 脚本 | 管什么 | 什么时候必须过 |
+|---|---|---|
+| `./scripts/check-all.sh` | 门禁 + 测试 + Lint 一条命令跑完，与 CI 同源 | 提交前、排查 CI 红时 |
+| `./scripts/check-fast.sh` | 结构契约：规格四节、日志三节、路由表、命令引用、探测配置 | 每次提交（钩子自动跑） |
+| `./scripts/check-ready.sh` | 项目是否已配置完成：待填项、CI 三步、README TODO、ROADMAP 占位、示例表 | 骨架填实后、发版前 |
+| `./scripts/spec-draft.sh` | 生成规格草稿：只搬运素材，不写判断、不动 baseline | 需要新建规格时 |
+| `./scripts/log-archive.sh` | 合并已 baseline 模块的 vibe 日志并删除分文件 | 模块升 baseline 时 |
+| `./scripts/context-budget.sh` | 算一次任务的最小读取集与行数，防上下文超量 | 不确定该读哪些文档时 |
+
+测试与 Lint 的命令各写在 `.agents/test-cmd`、`.agents/lint-cmd`（一行，`#` 开头为注释）。
+CI 只调用 `check-all.sh`，不做内联命令：两处写同一份命令迟早会漂移。
+
+`check-fast.sh` 是本地钩子与 CI 共用的唯一结构门禁。断言只增不减，
+不得为了让某次提交通过而放宽。它还输出**提示级检查**（带 `⚠`，不阻断提交）：
+
+1. `baseline` 规格里残留「（待人工确认）」—— 填了但没填实。
+2. 改动 `src/<module>` 却未同期改动 `.agents/specs/<module>.md`——只对已建档模块检查。
+3. 模块已 `baseline` 但 `logs/` 下仍有未归档日志 —— `logs/` 是唯一会无限增长的目录。
+4. 单篇 `.agents/*.md` 超过 250 行、模块规格超过 120 行 —— 文档变胖会稀释注意力。
+5. `src/` 下出现未在 `architecture.md`「参考实现索引」登记的模块 —— 相似组件各写一套的起点。
+
+可用 `--no-hints` 关闭提示级，但**阻断级断言没有开关**。提示做成不阻断是刻意的：
+这些项有误报可能（纯重命名、只改注释），做成硬阻断会训练人绕过门禁。
+
+骨架刚生成时 `check-ready.sh` 必然不过，属正常。`build.yml` 的安装依赖 step 在填实前是**硬失败**，
+CI 会红 —— 这是刻意的，占位空转会制造「绿的空壳」，比红更危险。
+
+### 4.2 GitHub Actions
+
+模板生成的项目只带一个工作流：`.github/workflows/build.yml`，其 `test` job 目前是占位（打印一条错误并退出）。**第一步是把它改成真实命令**，否则 CI 每次都是红的。
 
 首次推送到 GitHub 后，需要在仓库设置里补齐三步：
 
@@ -94,15 +129,15 @@ git update-index --chmod=+x scripts/x.sh       # 修复
 
    ⚠️ required status checks 的名称必须与 workflow 中的 job 名称一致。`build.yml` 的 job id 是 `test` 且未设 `name`，因此在列表里显示为 `test`。若你改了 job 名，这里要同步改。
 
-在填好 `build.yml` 的真实命令之前，required check 是空转的（永远成功）。
+`build.yml` 的安装依赖 step 在填实前是硬失败，所以骨架刚生成时第一次推送的 CI 一定是红的 —— 这是刻意的：绿的必是「测过」的。
 
-本地检查至少覆盖三步，且与 `AGENTS.md` §2 保持完全一致：**安装依赖 → lint / 格式检查 → 测试**。
+本地检查只需一条命令，且与 `AGENTS.md` §2 保持完全一致：`./scripts/check-all.sh` 依次跑结构门禁 → `.agents/test-cmd` → `.agents/lint-cmd`。
 
 **runner 镜像**：`build.yml` 的 `runs-on` 显式写成 `ubuntu-24.04`，而不是 `ubuntu-latest`。跟随 latest 会在 GitHub
 切换镜像时（例如迁移到 Ubuntu 26）让 CI 行为突变——系统依赖的包名可能变化，CI 会在你毫无改动的一天突然变红。
 钉住版本后，升级时机由你决定，且升级前可以先在分支上验证。
 
-### 仓库公开时再补的社区健康文件
+### 4.3 仓库公开时再补的社区健康文件
 
 上面三步**私有仓库也该做**。此外 GitHub 还推荐一组社区健康文件，用于公开项目接待外部使用者 —— 新项目里**没有**这些，是有意不预置，不是漏了。
 
@@ -154,7 +189,9 @@ Secret scanning 与代码扫描在私有仓库要付费方案，按需取舍。�
 
 - [ ] 填写 `AGENTS.md` §2「常用命令」表（AI 依赖它）
 - [ ] 执行一次 `git config core.hooksPath .githooks`（否则提交时不跑门禁）
-- [ ] 确认 `./scripts/check-fast.sh` 通过
+- [ ] 确认 `./scripts/check-all.sh` 通过
+- [ ] 把测试与 Lint 命令写进 `.agents/test-cmd`、`.agents/lint-cmd` 各一行
+- [ ] 跑一次 `./scripts/check-ready.sh`，各项全绿
 - [ ] 填写 `README.md` 的安装 / 运行 / 测试命令
 - [ ] 在 `ROADMAP.md` 写入首批功能与**可判定的**验收标准
 - [ ] 用真实命令替换 `.github/workflows/build.yml` 的占位步骤
@@ -163,7 +200,7 @@ Secret scanning 与代码扫描在私有仓库要付费方案，按需取舍。�
 - [ ] GitHub：启用 Actions、收紧 Workflow permissions
 - [ ] GitHub：为默认分支（`main` 或 `master`）开启分支保护 + required status checks
 - [ ] GitHub：开启 Dependabot 漏洞告警与自动修复 —— 见 §5「依赖更新与漏洞防护」
-- [ ] （可选，仅仓库要公开时）补齐社区健康文件 —— 见 §4「仓库公开时再补的社区健康文件」
+- [ ] （可选，仅仓库要公开时）补齐社区健康文件 —— 见 §4.3「仓库公开时再补的社区健康文件」
 - [ ] （可选，仅做文档站时）确认 `docs` 里没有不该公开的内容 —— 见 §6「文档站与静态发布」
 
 ## 8. 常见问题
@@ -173,4 +210,4 @@ Secret scanning 与代码扫描在私有仓库要付费方案，按需取舍。�
 | `bad interpreter: /bin/sh^M` | 脚本被检出为 CRLF | 见 §2 行尾 |
 | `Permission denied: ./scripts/x.sh` | 索引缺可执行位 | 见 §2 文件权限位 |
 | CI 里 `git diff --exit-code` 出现大量行尾改动 | 全局 `autocrlf` 与 `.gitattributes` 冲突 | `git add --renormalize .` 后提交 |
-| 改了 job 名后 PR 一直卡在 "Expected" | required status checks 名称未同步 | 见 §4 第 3 步 |
+| 改了 job 名后 PR 一直卡在 "Expected" | required status checks 名称未同步 | 见 §4.2 第 3 步 |
