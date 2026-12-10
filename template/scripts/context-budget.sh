@@ -58,15 +58,18 @@ else
   printf '阶段 vibe（无规格文件：直接改代码，有结论就记 logs/）\n\n'
 fi
 
-printf '【必读】%s 行\n' "$((agents_core + $(lines "$spec") + $(lines "$dod")))"
-printf '  %-44s %5s 行   (AGENTS.md §2-§4)\n' "AGENTS.md 常用命令/工作流/红线" "$agents_core"
-[ -f "$spec" ] && printf '  %-44s %5s 行\n' "$spec" "$(lines "$spec")"
-printf '  %-44s %5s 行   (算不算做完)\n' "$dod" "$(lines "$dod")"
+# 列宽只用固定宽度的数字列：中文在终端占两格，按字符数对齐必然错位，
+# 所以把行数放行首，标题与说明左对齐跟在后面。
+must=$((agents_core + $(lines "$spec") + $(lines "$dod")))
+printf '【必读】合计 %s 行\n' "$must"
+printf '  %5s  %-28s  %s\n' "$agents_core" "AGENTS.md" "（§2-§4：常用命令 / 工作流 / 红线）"
+[ -f "$spec" ] && printf '  %5s  %-28s  %s\n' "$(lines "$spec")" "$spec" "（该模块规格）"
+printf '  %5s  %-28s  %s\n' "$(lines "$dod")" "$dod" "（算不算做完）"
 
 printf '\n【按需】命中触发条件才读，否则跳过\n'
-printf '  %-44s %5s 行   新增目录 / 跨层调用 / 加新模块时\n' ".agents/architecture.md" "$(lines .agents/architecture.md)"
-printf '  %-44s %5s 行   不确定模块处在哪个阶段时\n' ".agents/workflow.md" "$(lines .agents/workflow.md)"
-printf '  %-44s %5s 行   想引入新方案时，先看否决方向表\n' ".agents/adr/README.md" "$(lines .agents/adr/README.md)"
+printf '  %5s  %-28s  %s\n' "$(lines .agents/architecture.md)" ".agents/architecture.md" "新增目录 / 跨层调用 / 加新模块时"
+printf '  %5s  %-28s  %s\n' "$(lines .agents/workflow.md)" ".agents/workflow.md" "不确定模块处在哪个阶段时"
+printf '  %5s  %-28s  %s\n' "$(lines .agents/adr/README.md)" ".agents/adr/README.md" "想引入新方案时，先看否决方向表"
 
 others_n=0
 others_l=0
@@ -80,12 +83,11 @@ for f in .agents/specs/*.md; do
 done
 
 printf '\n【别读】这些读了只会挤掉代码上下文\n'
-printf '  %-44s %5s 篇 %5s 行   改别的模块时才读\n' "其他模块规格" "$others_n" "$others_l"
-printf '  %-44s %5s 篇 %5s 行   查证历史时用 grep 定位单条\n' "logs/archive/ 归档日志" "$(count logs/archive)" "$(total_lines logs/archive)"
-printf '  %-44s %5s 篇           先看 adr/README.md 汇总表命中没有\n' "ADR 正文" "$(count .agents/adr)"
-printf '  %-44s %5s 行           发版前才看\n' "CHANGELOG.md" "$(lines CHANGELOG.md)"
+printf '  %5s 篇 %5s 行  其他模块规格（改别的模块时才读）\n' "$others_n" "$others_l"
+printf '  %5s 篇 %5s 行  logs/archive/（查证历史时用 grep 定位单条）\n' "$(count logs/archive)" "$(total_lines logs/archive)"
+printf '  %5s 篇            ADR 正文（先看 adr/README.md 汇总表命中没有）\n' "$(count .agents/adr)"
+printf '  %5s 行           CHANGELOG.md（发版前才看）\n' "$(lines CHANGELOG.md)"
 
-must=$((agents_core + $(lines "$spec") + $(lines "$dod")))
 printf '\n必读合计 %s 行 / 预算 %s 行' "$must" "$budget"
 if [ "$must" -gt "$budget" ]; then
   printf '　—— 超了。先 grep 定位再读片段，别整篇读。\n'

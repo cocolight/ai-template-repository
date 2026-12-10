@@ -143,36 +143,50 @@ else
   bad "产物内脚本未被 eol=lf 覆盖"
 fi
 
-# ---- 产物内文档死链 ----
+# ---- 产物内文档引用 ----
 # 生成本身不校验引用：payload 里的文件被复制进新项目后，任何指向「不随模板复制」
 # 的文件的引用都会变成死链（历史上 TEMPLATE.md 就因此在每个新项目里都是死链）。
 #
-# 校验两种写法：Markdown 链接 ](path)、反引号里带斜杠的路径 `path.ext`。
-# 路径按「相对当前目录」与「相对仓库根」两种方式解析。
-# 排除项（否则全是假阳性）：
-#   NNNN-*        占位文件名，不是真引用
-#   ./scripts/*   行内示例文本
-#   不含斜杠的裸文件名  简称而非路径（`build.yml` 指 .github/workflows/build.yml）
-#   .claude/ .cursor/  其他 AI 工具的目录约定
-#   src/* logs/*  代码区与运行期日志：新产物里本来就没有，文档里写的都是例子
-#   */            以斜杠结尾的是目录，可能在运行期由脚本创建（如 logs/archive/）
-# 反引号写成八进制转义：单引号里直接写会被 shellcheck 判为命令替换（SC2016）
+# 两种写法判定不同，这是刻意的：
+#   1) Markdown 链接 ](path)：断言「这个文件存在」，不存在即死链；
+#   2) 反引号 `path`：举例或命令，允许指向运行期才有的东西。
+#
+# 反引号路径的豁免（都不判）：
+#   src/ tests/ logs/ 开头   新产物本来就没有代码与日志，文档里写的都是例子
+#   以 / 结尾                目录可能在运行期由脚本创建（如 .agents/specs/archive/）
+#   ./scripts/x.sh           通用示例名，不是真脚本
+#   .claude/ .cursor/        其他 AI 工具的目录约定，仓库不预置
+#   NNNN-* / *.example       占位文件名
+#   含 * { < $ ~ 的 token    通配符与模板变量，不是路径
+#
+# 已知代价：真实文件引用若写成反引号，断掉也判不出来。要判就写成链接。
 BT=$(printf '\140')
 dead=$( cd "$DST" && find . -name '*.md' -not -path './.git/*' | while IFS= read -r f; do
           d=$(dirname "$f")
           {
-            grep -o '](\([^)]*\))' "$f" 2>/dev/null | sed 's/^](//; s/)$//'
-            grep -o "${BT}[A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*${BT}" "$f" 2>/dev/null | tr -d "$BT"
-          } | sort -u | while IFS= read -r l; do
+            grep -o '](\([^)]*\))' "$f" 2>/dev/null | sed 's/^](//; s/)$//' | sed 's/^/L /'
+            grep -o "${BT}[A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*${BT}" "$f" 2>/dev/null | tr -d "$BT" | sed 's/^/C /'
+          } | sort -u | while IFS= read -r item; do
+            kind=${item%% *}
+            l=${item#* }
             base="${l%%#*}"
             case "$base" in
               http*|mailto:*|"") continue ;;
-              NNNN-*|*.example|./scripts/*) continue ;;
-              .claude/*|.cursor/*|src/*|logs/*|*/) continue ;;
+              NNNN-*|*.example) continue ;;
             esac
+            if [ "$kind" = "C" ]; then
+              case "$base" in
+                *'*'*|*'{'*|*'<'*|*'$'*|*'~'*) continue ;;
+                src/*|tests/*|logs/*) continue ;;
+                */) continue ;;
+                ./scripts/x.sh|scripts/x.sh) continue ;;
+                .claude/*|.cursor/*) continue ;;
+              esac
+            fi
             [ -e "$d/$base" ] || [ -e "$base" ] || printf '%s → %s\n' "${f#./}" "$l"
           done
         done )
+[ -z "$dead" ] || dead=$(printf '%s\n' "$dead" | sort -u)
 if [ -z "$dead" ]; then
   ok "产物内文档引用全部可达"
 else
