@@ -5,8 +5,8 @@
 - 基线版本：`v0.1.0`
 - 一句话职责：任务的数据形状与渲染格式，纯函数，不碰 I/O
 
-> 本文件是示例项目 `example/python` 的真实规格，演示 baseline 该写成什么样。
-> 格式与模板仓库的 `.agents/spec-template.md` 一致。
+> 本文件是本示例的真实规格，演示 baseline 该写成什么样。
+> 格式与模板仓库的 `spec-template.md` 一致。
 
 ## 目标
 

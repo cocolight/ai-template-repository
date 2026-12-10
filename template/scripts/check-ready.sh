@@ -23,14 +23,16 @@ if [ -f AGENTS.md ]; then
   if [ "$n" -eq 0 ]; then
     ok "AGENTS.md 无待填项"
   else
-    bad "AGENTS.md 仍有 $n 处「（待填）」：§2 命令表与 §7 坐标表须填实"
+    bad "AGENTS.md 仍有 $n 处「（待填）」：§2 命令表与 §8 坐标表须填实"
   fi
 fi
 
-# 2. CI 是否已填实
+# 2. CI 是否已填实：判占位正文，不判 step 名。
+#    只认 step 名的话，把「安装依赖（未就绪）」改成「安装依赖」就能骗过检查，
+#    而 step 里仍是 exit 1。占位正文里那句「尚未填实」是唯一可靠的锚点。
 if [ -f .github/workflows/build.yml ]; then
-  if grep -q '（未就绪）' .github/workflows/build.yml; then
-    bad "build.yml 仍是未就绪状态：「安装依赖」step 须替换为真实命令"
+  if grep -q '尚未填实' .github/workflows/build.yml; then
+    bad "build.yml 仍是未就绪状态：「安装依赖」step 仍是占位（正文含「尚未填实」，会 exit 1）"
   else
     ok "build.yml 已填实"
   fi

@@ -81,6 +81,11 @@ if grep -q '^- 模块状态：draft' .agents/specs/parser.md 2>/dev/null; then
 else
   bad "草稿状态不是 draft"
 fi
+# 脚本不代改清单（契约里写明是人工下一步）：这里照做，否则模块清单会与规格文件不一致
+BT=$(printf '\140')
+row=$(printf '| parser | draft | %ssrc/parser.py%s | %sparser.md%s | — |' "$BT" "$BT" "$BT" "$BT")
+awk -v r="$row" '{ print } /^\| summary \|/ { print r }' .agents/specs/README.md > "$T/specs-readme.tmp"
+mv "$T/specs-readme.tmp" .agents/specs/README.md
 if ./scripts/check-fast.sh >/dev/null 2>&1; then
   ok "草稿结构合规（门禁在草稿存在时仍通过）"
 else
@@ -188,9 +193,20 @@ else
 fi
 rm -f .agents/specs/big.md
 
+# 11. 示例仓库自身也要过结构门禁：示例是给人照抄的，抄错一步就是错的示范。
+#     这些断言此前完全没人跑 —— 示例的规格与日志可以任意漂移。
+for ex in example/python example/rust-slint; do
+  if sh "$ROOT/template/scripts/check-fast.sh" --root "$ROOT/$ex" >/dev/null 2>&1; then
+    ok "示例 $ex 通过结构门禁"
+  else
+    bad "示例 $ex 过不了结构门禁（规格 / 日志 / 清单不一致）"
+    sh "$ROOT/template/scripts/check-fast.sh" --root "$ROOT/$ex" >&2 || true
+  fi
+done
+
 printf '\n'
 if [ "$fail" -ne 0 ]; then
   printf '共存示例验证未通过。\n' >&2
   exit 1
 fi
-printf '共存示例验证通过：同一仓库内 vibe 与 baseline 共存，门禁、测试与三个辅助脚本（spec-draft / log-archive / context-budget）均真实执行。\n'
+printf '共存示例验证通过：vibe 与 baseline 共存、三个辅助脚本真跑、两个技术栈示例各自通过结构门禁。\n'

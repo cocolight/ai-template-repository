@@ -9,7 +9,7 @@
 | main | vibe | `src/py_task_cli/main.py` | — | — |
 
 `storage` 与 `main` 没有规格：它们还在 vibe，边界随功能变（例如「删除」会同时改两层），
-现在写下来只会写下猜测。判定与回退条件见模板仓库的 `.agents/workflow.md`。
+现在写下来只会写下猜测。判定与回退条件见模板仓库的 `workflow.md`。
 
 ## 约定
 
