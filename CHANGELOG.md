@@ -22,6 +22,9 @@
 
 ### 变更
 
+- 产物死链检查改按写法判定：Markdown 链接一律要求存在，反引号里的举例放行（`src/` `tests/` `logs/` 开头与目录）；不再按前缀整段豁免
+- `template/scripts/context-budget.sh` 输出改为「行数在前」的两列，中文标题不再错位
+- `TEMPLATE.md` 的维护与自检细节迁入 `CONTRIBUTING.md`：279 → 190 行，自检入口只剩 `./scripts/check-all.sh` 一条
 - `check-example.sh` 追加一步：`example/python`、`example/rust-slint` 各自通过结构门禁（此前示例完全不在门禁内）
 - `template/.agents/spec-draft.conf` 增加第四个键 `test_block_prefix`，草稿不再把 `#[cfg(test)]` 内联测试当契约候选
 - `template/.agents/skills/README.md` 口径改为「只预置流程型 skill」，并补正文行数与引用校验
@@ -30,6 +33,7 @@
 
 ### 修复
 
+- 产物死链检查的 Markdown 链接一条在改写中失效（正则多了一层反斜杠），已修并补测：链接指向缺失文件、目录均能判出
 - `symbol_re` 漏抽 `pub fn` / `pub(crate) struct`：改用 `[(]` / `[)]` 写法，避免反斜杠被 awk 吞掉
 - `check-ready.sh` 判 `build.yml` 改看占位正文（含「尚未填实」）而非 step 名，改名绕不过；同时把提示里的「§7 坐标表」订正为 §8
 
