@@ -92,6 +92,7 @@ for f in README.md AGENTS.md ROADMAP.md CONTRIBUTING.md CHANGELOG.md LICENSE \
          .agents/specs/README.md .agents/test-cmd .agents/lint-cmd \
          .agents/architecture.md .agents/configuration.md .agents/definition-of-done.md \
          .agents/releasing.md .agents/extension-points.md .agents/skills/README.md \
+         .agents/skills/project-onboarding/SKILL.md \
          .agents/adr/README.md .agents/adr/0001-record-architecture-decisions.md \
          .agents/adr/0002-spec-draft-script.md; do
   [ -f "$DST/$f" ] || miss="$miss

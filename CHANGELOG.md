@@ -14,16 +14,24 @@
 
 ### 新增
 
+- `template/.agents/skills/project-onboarding/SKILL.md`：模板预置的第一个流程型 skill，按开工清单填到 `check-ready.sh` 全绿
+- `scripts/check-fast.sh` 新增 `--root <目录>`：可对 `example/` 等任意目录跑同一份断言
+- `scripts/check-fast.sh` 新增两条断言：模块清单与规格文件双向一致；skill 正文 ≤80 行且引用路径存在
 - `example/python` 补 `domain` 模块的真实规格、归档日志与第三条验收用例：演示 baseline 模块与两个 vibe 模块共存的填满状态
 - `example/rust-slint` 补 `counter` 模块的真实规格与归档日志：Rust 侧也有 baseline 样板，验收用例指向 `src/main.rs` 的单元测试
 
 ### 变更
 
--
+- `check-example.sh` 追加一步：`example/python`、`example/rust-slint` 各自通过结构门禁（此前示例完全不在门禁内）
+- `template/.agents/spec-draft.conf` 增加第四个键 `test_block_prefix`，草稿不再把 `#[cfg(test)]` 内联测试当契约候选
+- `template/.agents/skills/README.md` 口径改为「只预置流程型 skill」，并补正文行数与引用校验
+- `check-fast.sh` 的路由豁免不再放过 `skills/`：一份 skill 就是一篇要被路由到的文档
+- 两个示例补 `CHANGELOG.md`、`THIRD-PARTY.md` 与 `.agents/spec-draft.conf`，消掉「文档要求同步 CHANGELOG 但示例没有该文件」
 
 ### 修复
 
--
+- `symbol_re` 漏抽 `pub fn` / `pub(crate) struct`：改用 `[(]` / `[)]` 写法，避免反斜杠被 awk 吞掉
+- `check-ready.sh` 判 `build.yml` 改看占位正文（含「尚未填实」）而非 step 名，改名绕不过；同时把提示里的「§7 坐标表」订正为 §8
 
 ## [0.6.0] - 2026-12-10
 

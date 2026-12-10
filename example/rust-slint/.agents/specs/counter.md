@@ -5,8 +5,8 @@
 - 基线版本：`v0.1.0`
 - 一句话职责：把当前计数按 delta 平移，界面只负责发出增减请求
 
-> 本文件是示例项目 `example/rust-slint` 的真实规格，与 `example/python` 的 `domain` 规格互为对照。
-> 格式与模板仓库的 `.agents/spec-template.md` 一致。
+> 本文件是本示例的真实规格，与 Python 示例的 `domain` 规格互为对照。
+> 格式与模板仓库的 `spec-template.md` 一致。
 
 ## 目标
 

@@ -67,7 +67,8 @@ cd my-project
 | `.agents/extension-points.md` | 「要加 X 改哪里」：转规格 / 换技术栈 / 加规则 / 文档 / CI 检查 / 决策 / skill |
 | `.agents/releasing.md` | 发版流程：前置条件、命名规则（tag / Release title / CHANGELOG 版本节）、升位判据、常见错误 |
 | `.agents/adr/` | 架构决策记录（含模板与两条记录：ADR 采用、规格草稿脚本） |
-| `.agents/skills/README.md` | AI skill 的契约与工具映射（模板不预置具体 skill） |
+| `.agents/skills/README.md` | AI skill 的契约与工具映射 |
+| `.agents/skills/project-onboarding/SKILL.md` | 流程型 skill：新项目按开工清单填到可开发（模板只预置流程型，不预置内容型） |
 | `logs/README.md` | 探索日志格式（目标 / 改动 / 结论）与归档规则 |
 | `LICENSE` | MIT 许可证正文（年份与项目名已由脚本填好） |
 | `THIRD-PARTY.md` | 第三方依赖许可证记录（每引入一个直接依赖须登记：许可证 / 用途 / 是否随分发） |
@@ -170,6 +171,7 @@ git ls-files -s scripts/
 | `CHANGELOG.md` | 已发布版本的条目不再修改；新改动追加到 `Unreleased` |
 | `ROADMAP.md` 中已标 `done` 的行 | 状态可回溯，不删行、不改写已完成功能的验收标准；归档移动除外（`done` / `dropped` 累计约 20 条时把最旧的移入 `docs/archive/`，规则见 `ROADMAP.md` 头部） |
 | `.agents/specs/*.md` 中已 `baseline` 的结论 | 变更追加到「变更记录」，不改写既有目标与验收用例 |
+| `.agents/specs/README.md` 模块清单 | 状态列必须与规格头部一致（`check-fast.sh` 双向比对），不能只改一处 |
 | `logs/archive/*.md` | 归档只写一次，不改写已合并的轮次结论（原始全文在 git 历史里） |
 | `THIRD-PARTY.md` | 第三方依赖许可证记录；已登记的依赖不得删除或篡改其许可证信息（移除依赖时保留该行并标注状态） |
 
@@ -260,6 +262,7 @@ for f in README.md AGENTS.md ROADMAP.md CONTRIBUTING.md CHANGELOG.md LICENSE \
          .agents/specs/README.md .agents/test-cmd .agents/lint-cmd \
          .agents/architecture.md .agents/configuration.md .agents/definition-of-done.md \
          .agents/releasing.md .agents/extension-points.md .agents/skills/README.md \
+         .agents/skills/project-onboarding/SKILL.md \
          .agents/adr/0002-spec-draft-script.md; do
   [ -f "$T/newproj/$f" ] || { echo "缺少：$f"; exit 1; }
 done

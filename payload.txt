@@ -26,6 +26,7 @@ THIRD-PARTY.md
 .agents/adr/README.md
 .agents/adr/template.md
 .agents/skills/README.md
+.agents/skills/project-onboarding/SKILL.md
 logs/README.md
 scripts/check-all.sh
 scripts/check-fast.sh

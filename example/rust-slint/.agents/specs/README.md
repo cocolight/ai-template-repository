@@ -9,7 +9,7 @@
 | ui | vibe | `ui/main.slint` | — | — |
 
 `main` 与 `ui` 没有规格：界面还在跟着功能变（深色主题、多窗口都在 ROADMAP 里），
-现在写只会写下猜测。判定与回退条件见模板仓库的 `.agents/workflow.md`。
+现在写只会写下猜测。判定与回退条件见模板仓库的 `workflow.md`。
 
 ## 约定
 

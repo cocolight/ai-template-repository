@@ -3,27 +3,42 @@
 #
 # 由 .githooks/pre-commit 与 CI 共同调用：同一份断言，不各写一遍。
 # 只拒绝，不修改任何文件；全量检查，不做增量。
-# 项目根按本脚本位置推导（scripts/ 的上级），因此在任何 cwd 调用都作用于同一个项目。
+# 项目根默认按本脚本位置推导（scripts/ 的上级），因此在任何 cwd 调用都作用于同一个项目。
+# 检查别的目录（例如本仓库的 example/）时用 --root 指定，断言完全相同。
 #
-# 用法: check-fast.sh [--no-hints]
-#   --no-hints  跳过提示级检查（不跳过阻断级断言）
+# 用法: check-fast.sh [--no-hints] [--root <目录>]
+#   --no-hints     跳过提示级检查（不跳过阻断级断言）
+#   --root <目录>  指定被检查的项目根，默认本脚本所在项目的根
 set -eu
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+ROOT_OPT=""
+HINTS=1
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-hints) HINTS=0; shift ;;
+    --root)
+      [ "$#" -ge 2 ] || { printf '错误：--root 需要一个目录\n' >&2; exit 2; }
+      ROOT_OPT=$2; shift 2 ;;
+    --root=*) ROOT_OPT=${1#--root=}; shift ;;
+    -h|--help)
+      printf '用法: check-fast.sh [--no-hints] [--root <目录>]\n\n'
+      printf '  --no-hints     跳过提示级检查（不跳过阻断级断言）\n'
+      printf '  --root <目录>  指定被检查的项目根，默认本脚本所在项目的根\n'
+      exit 0 ;;
+    *) printf '错误：未知参数 %s\n' "$1" >&2; exit 2 ;;
+  esac
+done
+
+if [ -n "$ROOT_OPT" ]; then
+  [ -d "$ROOT_OPT" ] || { printf '错误：--root 指向的目录不存在：%s\n' "$ROOT_OPT" >&2; exit 2; }
+  ROOT=$(cd "$ROOT_OPT" && pwd -P)
+else
+  ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+fi
 cd "$ROOT"
 
 # 提示级检查有误报可能（纯改名、只改注释）。做成阻断会训练人绕过门禁，
 # 所以只提示并给开关；阻断级断言没有开关。
-HINTS=1
-for arg in "$@"; do
-  case "$arg" in
-    --no-hints) HINTS=0 ;;
-    -h|--help)
-      printf '用法: check-fast.sh [--no-hints]\n\n  --no-hints  跳过提示级检查（不跳过阻断级断言）\n'
-      exit 0 ;;
-    *) printf '错误：未知参数 %s\n' "$arg" >&2; exit 2 ;;
-  esac
-done
 
 fail=0
 bad() { printf '  ✗ %s\n' "$1"; fail=1; }
@@ -54,11 +69,12 @@ $long"
 fi
 
 # 3. .agents/ 下每篇文档都必须在 AGENTS.md §1 路由表出现，否则等于死文档。
-#    adr/ skills/ specs/ 是集合目录，各有自己的契约与断言，按目录整体豁免。
+#    adr/ 与 specs/ 是集合目录，各有自己的契约与断言，按目录整体豁免；
+#    skills/ 不豁免：一份 skill 就是一篇要能被路由到的文档。
 if [ -d .agents ] && [ -f AGENTS.md ]; then
   missing=$(find .agents -name '*.md' | sed 's|^\.agents/||' | sort | while IFS= read -r f; do
               case "$f" in
-                adr/*|skills/*|specs/*) continue ;;
+                adr/*|specs/*) continue ;;
               esac
               grep -qF ".agents/$f" AGENTS.md || printf '.agents/%s\n' "$f"
             done)
@@ -208,7 +224,7 @@ fi
 CONF=.agents/spec-draft.conf
 if [ -f "$CONF" ]; then
   conf_bad=""
-  for k in path_candidates symbol_re test_re; do
+  for k in path_candidates symbol_re test_re test_block_prefix; do
     v=$(sed -n "s/^$k=//p" "$CONF" | head -1 | tr -d '\r')
     [ -n "$v" ] || conf_bad="$conf_bad
 $CONF 缺键或值为空：$k"
@@ -220,7 +236,84 @@ $CONF 缺键或值为空：$k"
   fi
 fi
 
-# 10. 提示级检查：不阻断提交，只提醒。
+# 10. 模块清单与规格文件双向一致：清单是状态的第二个书写点，写错会让 AI 按错状态干活
+#     （该先改规格的 baseline 模块，被当 vibe 直接改）。
+#     双向都要判：有文件没登记、登记了没文件、状态对不上。
+if [ -d .agents/specs ] && [ -f .agents/specs/README.md ]; then
+  list_bad=""
+  for f in .agents/specs/*.md; do
+    [ -f "$f" ] || continue
+    case "$f" in
+      */README.md|*/template.md) continue ;;
+    esac
+    mod=$(basename "$f" .md)
+    st=$(grep -m1 '^- 模块状态：' "$f" | sed 's/^- 模块状态： *//' | tr -d ' ') || st=""
+    # 用 awk 按表格列取值，避免在 shell 里转义竖线与反引号
+    rowst=$(awk -F'|' -v mod="$mod" '
+      /^\|/ {
+        m = $2; gsub(/[` ]/, "", m)
+        if (m == mod) { s = $3; gsub(/ /, "", s); print s; exit }
+      }' .agents/specs/README.md)
+    if [ -z "$rowst" ]; then
+      list_bad="$list_bad
+.agents/specs/README.md 模块清单缺 $mod（规格文件已存在）"
+      continue
+    fi
+    case "$st" in
+      draft|baseline)
+        [ "$rowst" = "$st" ] || list_bad="$list_bad
+.agents/specs/README.md 里 $mod 的状态是 '$rowst'，规格头部是 '$st'" ;;
+    esac
+  done
+  rev=$(awk -F'|' '
+    /^\| *模块 *\|/ { intbl = 1; next }
+    intbl && /^\|/ {
+      mod = $2; st = $3
+      gsub(/[` ]/, "", mod); gsub(/ /, "", st)
+      if (mod == "" || mod == "---" || mod ~ /（/) next
+      if (st == "draft" || st == "baseline") print mod " " st
+    }' .agents/specs/README.md | while read -r m _; do
+        [ -f ".agents/specs/$m.md" ] || printf '.agents/specs/README.md 登记了 %s，但没有 .agents/specs/%s.md\n' "$m" "$m"
+      done)
+  [ -z "$rev" ] || list_bad="$list_bad
+$rev"
+  if [ -z "$list_bad" ]; then
+    ok "模块清单与规格文件一致"
+  else
+    bad "模块清单与规格文件不一致：$list_bad"
+  fi
+fi
+
+# 12. skill 正文：只做编排，不做第二份文档。
+#     判两件事：正文不超过 80 行；正文引用的路径真实存在。
+#     没有这两条的 skill 会慢慢长成第二份规则文档，然后与 .agents/ 打架。
+if [ -d .agents/skills ]; then
+  BT=$(printf '\140')
+  sk_bad=""
+  sk_n=0
+  for f in .agents/skills/*/SKILL.md; do
+    [ -f "$f" ] || continue
+    sk_n=$((sk_n + 1))
+    n=$(wc -l < "$f" | tr -d ' ')
+    [ "$n" -le 80 ] || sk_bad="$sk_bad
+$f 有 $n 行（上限 80）：skill 只写步骤与调用点，规则留在 .agents/ 的文档里"
+    refs=$(grep -o "${BT}[A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*${BT}" "$f" 2>/dev/null | tr -d "$BT" | sort -u)
+    for r in $refs; do
+      case "$r" in
+        *'*'*|*'<'*|*'>'*|*'$'*|*/) continue ;;
+      esac
+      [ -e "$r" ] || sk_bad="$sk_bad
+$f 引用了不存在的路径：$r"
+    done
+  done
+  if [ -z "$sk_bad" ]; then
+    ok "skill 正文（$sk_n 份，引用可达、行数在限）"
+  else
+    bad "skill 不合契约：$sk_bad"
+  fi
+fi
+
+# 11. 提示级检查：不阻断提交，只提醒。
 #     判的是「动作有没有发生」，不是「做得对不对」—— 后者只能靠人，见 .agents/workflow.md。
 if [ "$HINTS" -eq 1 ]; then
   hint_n=0

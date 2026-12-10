@@ -66,6 +66,7 @@ conf_get() {
 PATH_CANDIDATES=$(conf_get path_candidates)
 SYMBOL_RE=$(conf_get symbol_re)
 TEST_RE=$(conf_get test_re)
+TEST_BLOCK_PREFIX=$(conf_get test_block_prefix)
 [ -n "$PATH_CANDIDATES" ] || PATH_CANDIDATES='src/%s.py src/%s'
 [ -n "$SYMBOL_RE" ] || SYMBOL_RE='^[[:space:]]*(def|class|function|fn|struct|func|type)[[:space:]]'
 [ -n "$TEST_RE" ] || TEST_RE='^[[:space:]]*(def test_|func Test|#\[test\])'
@@ -118,12 +119,24 @@ if [ "$LOGN" -eq 0 ]; then
 fi
 
 # ---- 素材：代码里的公开符号（机械抽取，是否算契约由人判断）----
+# 命中 test_block_prefix 之后的行不再算候选：内联测试不是对外契约。
+# 用字面前缀而不是正则，避免 #[cfg(test)] 里的方括号被当成字符类。
+scan_syms() {
+  awk -v sym="$SYMBOL_RE" -v blk="$TEST_BLOCK_PREFIX" '
+    FNR == 1 { drop = 0 }
+    { line = $0; sub(/^[ \t]*/, "", line) }
+    blk != "" && index(line, blk) == 1 { drop = 1 }
+    !drop && $0 ~ sym { printf "%d:%s\n", FNR, $0 }
+  ' "$1"
+}
 SYMS=""
 if [ -n "$CODE" ] && [ -e "$CODE" ]; then
   if [ -d "$CODE" ]; then
-    SYMS=$(grep -rnE "$SYMBOL_RE" "$CODE" 2>/dev/null | head -20 || true)
+    SYMS=$(find "$CODE" -type f -not -path '*/.git/*' | sort | while IFS= read -r f; do
+             scan_syms "$f" | sed "s|^|$f:|"
+           done | head -20)
   else
-    SYMS=$(grep -nE "$SYMBOL_RE" "$CODE" 2>/dev/null | head -20 || true)
+    SYMS=$(scan_syms "$CODE" | head -20)
   fi
   [ -n "$SYMS" ] || SYMS="（未抽取到函数 / 类定义。可能是模块尚未成形，或 spec-draft.conf 的 symbol_re 与语言不符。）"
 else

@@ -29,13 +29,15 @@
 | 15 | 断言从 CI 搬进脚本，本地可复现 | done | 根 `ci.yml` 的 template job 只调用 `scripts/check-all.sh`，不再内联 smoke 与死链断言；`scripts/check-*.sh` 覆盖全部断言 |
 | 16 | `example/python` 补真实规格，作为三阶段样板 | done | `.agents/specs/domain.md` 的 3 条验收用例均指向 `tests/test_domain.py` 的具体测试；`pytest` 5 项通过、`ruff` 与 `lint-imports` 通过；`specs/README.md` 模块清单与 `ROADMAP.md`「阶段」列一致 |
 | 17 | `example/rust-slint` 补真实规格，Rust 侧也有 baseline 样板 | done | `.agents/specs/counter.md` 的 3 条用例均指向 `src/main.rs::tests::*`；`cargo fmt --check` / `cargo clippy` / `cargo test` 通过；`specs/README.md` 与 `ROADMAP.md`「阶段」列一致 |
+| 18 | 门禁覆盖示例、模块清单与 skill 契约 | done | `check-example.sh` 让 `example/python`、`example/rust-slint` 各自通过结构门禁；清单与规格头部不一致、skill 引用断裂均实测能红 |
+| 19 | 预置第一个流程型 skill：项目开工 | done | `template/.agents/skills/project-onboarding/SKILL.md` 在 `AGENTS.md` §1 路由表内；`check-fast.sh` 断言正文 ≤80 行且引用路径存在；payload 双向一致 |
 
 ## 已知取舍
 
 | 取舍 | 原因 |
 |------|------|
 | `docs` 全归使用者，工程文档进 `.agents/` | 取代 0.2.0 的 `docs/engineering/` 方案。判据只有一条：不读它 AI 会做错事吗？会 → `.agents/`，不会 → `docs`。规则比「模板在 `docs` 下只占一个目录」更强：模板一个字都不往 `docs` 放。代价：`.agents/` 是点目录，`grep` 默认搜不到，寻址只能靠 `AGENTS.md` §1 路由表 |
-| 不预置具体 skill，只给契约 | `.agents/skills/README.md` 定契约，`check-fast.sh` 校验 frontmatter，内容留给项目自建。预置只会得到一份写着 TODO 的存根，与「不预置社区健康文件」同一理由。厂商目录（`.claude/`、`.cursor/`）同理不预置，只给映射配方 |
+| 只预置流程型 skill，内容型仍留给项目自建 | 流程型（`project-onboarding`）只是编排已有脚本与清单，判据是 `check-ready.sh`，不会与文档打架；内容型（某语言 / 框架的最佳实践）必须依赖项目信息，预置只会得到写着 TODO 的存根。用 `check-fast.sh` 的行数上限与引用可达兜住「skill 变成第二份文档」这个退化 |
 | 不维护工具层 ADR | ADR 整体属 payload（`template/.agents/adr/`）；本仓库的架构决策记在 `CHANGELOG.md` |
 | 关闭 GitHub Template 标记 | GitHub 打包整个仓库，「Use this template」会把工具层文件带进新项目；白名单只对 `template-init.sh` 生效。代价是失去「网页一键生成」 |
 | `example/` 与 `template/` 的内容同步靠人工 | 二者要展示「填空前后」的差异，不适合自动生成 |
