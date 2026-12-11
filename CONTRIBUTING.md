@@ -116,7 +116,7 @@ CI 对 `example/` 的 lint/test 按改动范围触发：PR 只跑改动涉及的
 
 ## 发版
 
-本仓库自身也发版（已有 `v0.6.0`）。发版**单独走一个 PR**，不要混进功能 PR：改根 `CHANGELOG.md` 的 `[Unreleased]` → 合入 `main` → 在 `main` 上打 tag → 建 Release。
+本仓库自身也发版（已发布多个版本，最近一次见根 `CHANGELOG.md` 顶部版本节）。发版**单独走一个 PR**，不要混进功能 PR：改根 `CHANGELOG.md` 的 `[Unreleased]` → 合入 `main` → 在 `main` 上打 tag → 建 Release。
 
 命名三要素：tag 用 `vX.Y.Z`（带 `v`）、Release title 与 tag 相同、`CHANGELOG.md` 版本节写 `[X.Y.Z] - 日期`（不带 `v`）。完整规则见 [AGENTS.md](AGENTS.md) §3「发版」；生成项目的同项能力见 `template/.agents/releasing.md`。
 
