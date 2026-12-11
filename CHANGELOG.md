@@ -14,6 +14,20 @@
 
 ### 新增
 
+-
+
+### 变更
+
+-
+
+### 修复
+
+-
+
+## [0.7.0] - 2026-12-11
+
+### 新增
+
 - `template/.agents/skills/project-onboarding/SKILL.md`：模板预置的第一个流程型 skill，按开工清单填到 `check-ready.sh` 全绿
 - `scripts/check-fast.sh` 新增 `--root <目录>`：可对 `example/` 等任意目录跑同一份断言
 - `scripts/check-fast.sh` 新增两条断言：模块清单与规格文件双向一致；skill 正文 ≤80 行且引用路径存在
